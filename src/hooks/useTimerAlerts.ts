@@ -19,11 +19,20 @@ export function useTimerAlerts() {
     const navigate = useNavigate()
 
     useEffect(() => {
+        // Only the latest run registers: in dev, StrictMode runs this effect twice
+        // and both runs share one refreshAlerts(), which registered every running
+        // timer twice (#48).
+        let current = true
         setAlertsApi(api)
         refreshAlerts(api)
             .catch(() => {})
-            .finally(() => registerRunningAlerts())
-        return () => setAlertsApi(null)
+            .finally(() => {
+                if (current) registerRunningAlerts()
+            })
+        return () => {
+            current = false
+            setAlertsApi(null)
+        }
     }, [api])
 
     useEffect(() => {
