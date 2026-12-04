@@ -40,10 +40,11 @@ import { formatDuration, startTimer } from '../lib/timers'
 import { useWakeLock } from '../hooks/useWakeLock'
 import type { PantryItem, Rating, RecipeCompletion } from '../lib/types'
 
-type IngStatus = 'stock' | 'low' | 'list' | 'add' | 'untracked'
+type IngStatus = 'stock' | 'low' | 'list' | 'add' | 'untracked' | 'unparsed'
 
 function statusOf(m: PantryMatchedIngredient): IngStatus {
     if (m.untracked) return 'untracked'
+    if (m.unparsed) return 'unparsed'
     const item = m.pantryItem
     if (item?.isInStock && !item.isLow) return 'stock'
     if (item?.isInShoppingList) return 'list'
@@ -67,6 +68,7 @@ const STATUS_LABEL: Record<IngStatus, string> = {
     list: 'on shopping list',
     add: 'add to shopping list',
     untracked: 'always have (not tracked)',
+    unparsed: 'not matched to the pantry — pick an item',
 }
 
 /** What a row says about its match when it isn't obvious from its own name. */
@@ -237,6 +239,11 @@ export function RecipeDetailPage() {
 
     const toggleShop = (m: PantryMatchedIngredient) => {
         const status = statusOf(m)
+        // An unparsed line has nothing to shop for: offer to match it instead (#46).
+        if (status === 'unparsed') {
+            setMatching(m)
+            return
+        }
         if (status === 'stock' || status === 'untracked' || !pantry) return
         if (m.pantryItem) {
             // A low item goes on the list but stays in stock (there's still some).
@@ -512,6 +519,9 @@ export function RecipeDetailPage() {
                                             {status === 'list' && <ListIcon size={17} />}
                                             {status === 'add' && <PlusIcon size={18} />}
                                             {status === 'untracked' && <CheckIcon size={18} />}
+                                            {status === 'unparsed' && (
+                                                <span className="unparsed-mark">–</span>
+                                            )}
                                         </button>
                                     </div>
                                 )

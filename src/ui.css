@@ -849,6 +849,17 @@
     color: var(--ink-40);
     cursor: default;
 }
+.ing-status.unparsed {
+    color: var(--ink-40);
+    cursor: pointer;
+}
+.ing-status.unparsed:hover {
+    background: var(--hover);
+}
+.unparsed-mark {
+    font-size: 18px;
+    line-height: 1;
+}
 .ing-status.stock {
     color: var(--stocked);
     cursor: default;
