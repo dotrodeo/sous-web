@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Html5Qrcode } from 'html5-qrcode'
 import { CameraOffIcon, CheckIcon, XIcon } from './Icons'
 import { SaveButton } from './SaveButton'
@@ -21,7 +21,8 @@ export function JoinScanner({ onClose }: { onClose: () => void }) {
     const decodedRef = useRef(false)
     const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-    const stopCamera = async () => {
+    // Only touches refs, so it's stable for the lifetime of the component.
+    const stopCamera = useCallback(async () => {
         const scanner = scannerRef.current
         scannerRef.current = null
         if (!scanner) return
@@ -31,7 +32,7 @@ export function JoinScanner({ onClose }: { onClose: () => void }) {
         } catch {
             /* already stopped */
         }
-    }
+    }, [])
 
     const succeed = (name: string) => {
         setJoinedName(name)
@@ -69,6 +70,11 @@ export function JoinScanner({ onClose }: { onClose: () => void }) {
     }
     const joinButtonRef = useRef<HTMLButtonElement>(null)
 
+    // Reads the latest submitToken without making the camera effect restart.
+    const onDecoded = useEffectEvent((decodedText: string) => {
+        void stopCamera().then(() => submitToken(decodedText))
+    })
+
     // Camera lifecycle — runs whenever we're not in manual entry.
     useEffect(() => {
         if (manualMode) return
@@ -92,7 +98,7 @@ export function JoinScanner({ onClose }: { onClose: () => void }) {
                 (decodedText) => {
                     if (decodedRef.current) return
                     decodedRef.current = true
-                    void stopCamera().then(() => submitToken(decodedText))
+                    onDecoded(decodedText)
                 },
                 () => {
                     /* per-frame decode misses are expected */
@@ -109,8 +115,7 @@ export function JoinScanner({ onClose }: { onClose: () => void }) {
             cancelled = true
             void stopCamera()
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [manualMode])
+    }, [manualMode, stopCamera])
 
     useEffect(
         () => () => {
