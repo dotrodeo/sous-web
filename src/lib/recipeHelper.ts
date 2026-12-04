@@ -19,6 +19,9 @@ export interface PantryMatchedIngredient {
     untracked: boolean
     /** The household's link that decided this match, if any. */
     link: IngredientLink | null
+    /** The line has no parsed item ("salt to taste") and no link, so there's nothing to
+     *  match: neither missing nor present, and never shopped for (#46). */
+    unparsed: boolean
 }
 
 /** The key links are saved under ("  Green  Onions " → "green onions"); the same
@@ -44,21 +47,43 @@ export function matchIngredientsToPantry(
     return (recipe.ingredients ?? []).map((ingredient) => {
         const link = byName.get(ingredientKey(ingredient)) ?? null
         if (link && link.pantryItemId == null) {
-            return { id: ingredient.id, ingredient, pantryItem: null, untracked: true, link }
+            return {
+                id: ingredient.id,
+                ingredient,
+                pantryItem: null,
+                untracked: true,
+                link,
+                unparsed: false,
+            }
         }
         if (link) {
             const linked = pantryItems.find((p) => p.id === link.pantryItemId)
             // A link to an item that's since been deleted falls back to fuzzy.
             if (linked) {
-                return { id: ingredient.id, ingredient, pantryItem: linked, untracked: false, link }
+                return {
+                    id: ingredient.id,
+                    ingredient,
+                    pantryItem: linked,
+                    untracked: false,
+                    link,
+                    unparsed: false,
+                }
             }
         }
+        const item = ingredient.item?.trim()
         let pantryItem: PantryItem | null = null
-        if (ingredient.item) {
-            const top = search.search(ingredient.item)[0]
+        if (item) {
+            const top = search.search(item)[0]
             if (top && top.score <= FUZZY_SEARCH_THRESHOLD) pantryItem = top.item
         }
-        return { id: ingredient.id, ingredient, pantryItem, untracked: false, link: null }
+        return {
+            id: ingredient.id,
+            ingredient,
+            pantryItem,
+            untracked: false,
+            link: null,
+            unparsed: !item,
+        }
     })
 }
 
@@ -69,14 +94,15 @@ export function mentionsOptional(sentence: string): boolean {
 
 /** How many of the recipe's required ingredients there are (need) and how many are
  *  covered: in stock, or untracked (have). Optional ingredients count for neither,
- *  so one that's out of stock never makes a recipe look short (#60). */
+ *  so one that's out of stock never makes a recipe look short (#60), and nor do
+ *  unparsed lines, which can't be matched at all (#46). */
 export function recipeAvailability(
     recipe: Recipe,
     pantryItems: PantryItem[] | null | undefined,
     links: IngredientLink[] = [],
 ): { have: number; need: number } {
     const required = matchIngredientsToPantry(recipe, pantryItems ?? [], links).filter(
-        (m) => !m.ingredient.optional,
+        (m) => !m.ingredient.optional && !m.unparsed,
     )
     return {
         have: required.filter((m) => m.untracked || m.pantryItem?.isInStock).length,

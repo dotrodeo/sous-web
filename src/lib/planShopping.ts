@@ -59,6 +59,7 @@ export function buildPlanShopping(
     for (const recipe of recipes.values()) {
         for (const m of matchIngredientsToPantry(recipe, pantryItems, links)) {
             if (m.untracked) continue // "always have, don't track"
+            if (m.unparsed) continue // no item to shop for, only the raw line (#46)
             if (m.ingredient.optional) continue // optional: added from the recipe page if wanted
             addRow(m.pantryItem, m.ingredient.item ?? m.ingredient.sentence, recipe.name)
         }
