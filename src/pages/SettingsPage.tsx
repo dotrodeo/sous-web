@@ -168,7 +168,7 @@ export function SettingsPage() {
                     log out
                 </button>
 
-                <div className="version-line">sous · web</div>
+                <div className="version-line">sous · {__APP_VERSION__}</div>
             </div>
 
             {shareOpen && household && (
