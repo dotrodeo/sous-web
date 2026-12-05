@@ -9,6 +9,8 @@ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.met
 
 // https://vite.dev/config/
 export default defineConfig({
+    // Shown on the Settings page ("sous · 1.25.3").
+    define: { __APP_VERSION__: JSON.stringify(version) },
     plugins: [
         react(),
         VitePWA({
