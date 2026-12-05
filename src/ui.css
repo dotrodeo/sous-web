@@ -111,6 +111,18 @@
     border-radius: 0 0 50% 50% / 0 0 44px 44px;
     /* Holds the negative margin below, so the yellow ends inside the buttons. */
     display: flow-root;
+    position: relative;
+}
+/* More yellow above the header, so pulling the page down past the top stretches
+   the header instead of opening a gap under the status bar. */
+.blob::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    right: 0;
+    height: 100vh;
+    background: var(--brand);
 }
 .blob-actions {
     display: flex;
@@ -1007,7 +1019,7 @@
         calc(26px + env(safe-area-inset-bottom, 0px));
 }
 /* The status-bar strip (index.css) matches cook mode instead of staying yellow. */
-body:has(.cook-overlay)::before {
+html body:has(.cook-overlay) .status-strip {
     background: var(--accent-fill);
 }
 .cook-close {

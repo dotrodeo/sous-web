@@ -7,6 +7,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { ApiError } from './lib/api'
 import { CACHE_MAX_AGE_MS, persistOptions } from './lib/offline'
 import { applyTheme, cachedTheme, followSystemTheme } from './lib/theme'
+import { trackTopEdge } from './lib/statusBar'
 import { trackVisibleViewport } from './lib/viewport'
 import './index.css'
 import App from './App.tsx'
@@ -51,6 +52,7 @@ const queryClient = new QueryClient({
 })
 
 trackVisibleViewport()
+trackTopEdge()
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>

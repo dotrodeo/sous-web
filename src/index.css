@@ -78,19 +78,36 @@ body {
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* Paint the iOS status-bar safe area brand-yellow (PWA is black-translucent so
-   the web view extends under the status bar). Fixed, so it stays yellow on every
-   screen and at any scroll position. Collapses to 0 height off-device. */
-body::before {
-    content: '';
+/* The status-bar strip (the div in index.html). In the installed app, iOS 27 puts a
+   frosted blur over the top of the page unless a fixed, opaque, full-width element
+   sits at the very top; it then paints the status bar that element's colour (#58).
+   WebKit samples about 8px down and, for boxes over 10px, reads the computed
+   background-color without looking at pixels. So the strip is 12px tall in
+   standalone mode and paints nothing (background-clip: text, no text): it only
+   tells iOS the colour, yellow while the header is at the top and the page colour
+   once it has scrolled away (lib/statusBar.ts). Never give it a backdrop-filter. */
+:root {
+    --status-strip: env(safe-area-inset-top, 0px);
+}
+@media (display-mode: standalone) {
+    :root {
+        --status-strip: max(env(safe-area-inset-top, 0px), 12px);
+    }
+}
+.status-strip {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
-    height: env(safe-area-inset-top);
-    background: var(--brand);
+    height: var(--status-strip);
+    background-color: var(--brand);
+    -webkit-background-clip: text;
+    background-clip: text;
     z-index: 1000;
     pointer-events: none;
+}
+html[data-top-edge='canvas'] .status-strip {
+    background-color: var(--canvas);
 }
 
 #root {
