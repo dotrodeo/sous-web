@@ -106,7 +106,8 @@ PANTRY_PATCH })` for list check-offs. Sign-in (Clerk) needs the network, so a
   new sheet or pop-up gets this by using those classes; the focused field is
   scrolled into view.
 - iPhone safe areas: the yellow header (`.blob`) and the status-bar strip
-  (`body::before`, blue while cook mode is open) pad for `safe-area-inset-top`;
+  (`.status-strip` in `index.html`, blue while cook mode is open) pad for
+  `var(--status-strip)` (the safe area, at least 12px in the installed app, #58);
   full-screen overlays must too.
 
 Conventions: Prettier with 4-space indent and no semicolons (2 spaces for
