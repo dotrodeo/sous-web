@@ -138,8 +138,8 @@ so pushing to `main` directly is rejected.
    again.
 3. Release: tag the merge commit and publish it:
    `git tag vX.Y.Z <merge-sha> && git push origin vX.Y.Z && gh release create vX.Y.Z --generate-notes`.
-4. Deploy: `git pull --ff-only` in the deploy checkout, then follow
-   [Deploy](#deploy): dev first, verify, then prod.
+4. Deploy is automatic (see [Deploy](#deploy)): the merge deploys dev, and
+   publishing the release deploys prod. Check dev before publishing the release.
 
 ## Environment
 
@@ -150,6 +150,24 @@ never print or commit them. `VITE_API_BASE_URL` must be the soupi environment's
 **public** URL, because the browser calls it directly.
 
 ## Deploy
+
+Deploys run on a self-hosted GitHub Actions runner on `compute` (labels
+`self-hosted, compute, sous-web`), from `.github/workflows/deploy.yml` and
+`scripts/ci-deploy.sh`:
+
+- A push to `main` deploys **dev**. Publishing a release deploys **prod** from its
+  tag. "Run workflow" (Actions > Deploy) deploys any ref to dev, or a `vX.Y.Z` tag
+  to prod (redeploy or roll back).
+- The workflow never runs for pull requests, and it must stay that way: the runner
+  has Docker on compute. Don't add `pull_request` triggers or use the
+  `self-hosted` label in other workflows.
+- The `.env.*` files stay on compute in `DEPLOY_ENV_DIR` (default
+  `/home/souper/git/sous-web`); the script links them into the runner's checkout.
+- The script rebuilds only `web`, waits for the healthcheck, and for prod tags
+  the image `X.Y.Z` (keeping three) and rolls back to `sous-web:prod-previous` if the
+  new container isn't healthy.
+
+The stacks themselves, for working by hand on compute:
 
 Docker Compose, one stack per environment: `sous-web-dev` and `sous-web-prod`,
 each with `web` (nginx serving the static build) and `tunnel` (cloudflared).
