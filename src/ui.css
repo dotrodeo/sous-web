@@ -107,10 +107,22 @@
     background: var(--brand);
     /* The yellow runs up under the status bar (viewport-fit=cover + PWA), and the
        buttons start right below it, or 12px from the top without one. */
-    padding: max(12px, var(--status-strip)) 20px 0;
+    padding: max(12px, env(safe-area-inset-top, 0px)) 20px 0;
     border-radius: 0 0 50% 50% / 0 0 44px 44px;
     /* Holds the negative margin below, so the yellow ends inside the buttons. */
     display: flow-root;
+    position: relative;
+}
+/* More yellow above the header, so pulling the page down past the top stretches
+   the header instead of opening a gap under the status bar. */
+.blob::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    right: 0;
+    height: 100vh;
+    background: var(--brand);
 }
 .blob-actions {
     display: flex;
@@ -1003,10 +1015,11 @@
     display: flex;
     flex-direction: column;
     /* Clear the iPhone status bar and home indicator (viewport-fit=cover). */
-    padding: calc(28px + var(--status-strip)) 26px calc(26px + env(safe-area-inset-bottom, 0px));
+    padding: calc(28px + env(safe-area-inset-top, 0px)) 26px
+        calc(26px + env(safe-area-inset-bottom, 0px));
 }
 /* The status-bar strip (index.css) matches cook mode instead of staying yellow. */
-body:has(.cook-overlay) .status-strip {
+html body:has(.cook-overlay) .status-strip {
     background: var(--accent-fill);
 }
 .cook-close {
@@ -1088,7 +1101,7 @@ body:has(.cook-overlay) .status-strip {
 /* Timers: pinned to the top of the screen everywhere, above cook mode. */
 .timers-dock {
     position: fixed;
-    top: calc(var(--status-strip) + 14px);
+    top: calc(env(safe-area-inset-top, 0px) + 14px);
     left: 50%;
     transform: translateX(-50%);
     z-index: 70;
@@ -1653,7 +1666,7 @@ body:has(.cook-overlay) .status-strip {
 /* ── Recipe edit form ── */
 .edit-bar {
     position: sticky;
-    top: var(--status-strip);
+    top: env(safe-area-inset-top, 0px);
     z-index: 20;
     display: flex;
     align-items: center;
@@ -3924,7 +3937,7 @@ textarea.field.made-note {
 .cook-notes {
     position: absolute;
     z-index: 4;
-    top: calc(84px + var(--status-strip));
+    top: calc(84px + env(safe-area-inset-top, 0px));
     left: 26px;
     right: 26px;
     max-width: 760px;

@@ -105,10 +105,12 @@ PANTRY_PATCH })` for list check-offs. Sign-in (Clerk) needs the network, so a
   Every `.sheet-overlay`, `.made-overlay` and `.modal-backdrop` is sized to it, so a
   new sheet or pop-up gets this by using those classes; the focused field is
   scrolled into view.
-- iPhone safe areas: the yellow header (`.blob`) and the status-bar strip
-  (`.status-strip` in `index.html`, blue while cook mode is open) pad for
-  `var(--status-strip)` (the safe area, at least 12px in the installed app, #58);
-  full-screen overlays must too.
+- iPhone safe areas and the status bar (#58): the yellow header (`.blob`) pads for
+  `safe-area-inset-top`, and full-screen overlays must too. In the installed app,
+  iOS 27 colours the status bar from `.status-strip` (`index.html`), an invisible
+  fixed strip: yellow while a `.blob` reaches the top, the page colour once it has
+  scrolled away (`lib/statusBar.ts`), blue in cook mode. Don't bring back
+  `black-translucent` or put a `backdrop-filter` on it: iOS then adds a frosted blur.
 
 Conventions: Prettier with 4-space indent and no semicolons (2 spaces for
 JSON/YAML/Markdown), single quotes, 100-char lines. UI copy is lowercase.

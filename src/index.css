@@ -81,9 +81,11 @@ body {
 /* The status-bar strip (the div in index.html). In the installed app, iOS 27 puts a
    frosted blur over the top of the page unless a fixed, opaque, full-width element
    sits at the very top; it then paints the status bar that element's colour (#58).
-   So in standalone mode the strip is at least 12px tall (WebKit samples about 8px
-   down and reads background-color only for boxes over 10px). It covers the
-   status-bar safe area where there is one. Never give it a backdrop-filter. */
+   WebKit samples about 8px down and, for boxes over 10px, reads the computed
+   background-color without looking at pixels. So the strip is 12px tall in
+   standalone mode and paints nothing (background-clip: text, no text): it only
+   tells iOS the colour, yellow while the header is at the top and the page colour
+   once it has scrolled away (lib/statusBar.ts). Never give it a backdrop-filter. */
 :root {
     --status-strip: env(safe-area-inset-top, 0px);
 }
@@ -98,9 +100,14 @@ body {
     left: 0;
     right: 0;
     height: var(--status-strip);
-    background: var(--brand);
+    background-color: var(--brand);
+    -webkit-background-clip: text;
+    background-clip: text;
     z-index: 1000;
     pointer-events: none;
+}
+html[data-top-edge='canvas'] .status-strip {
+    background-color: var(--canvas);
 }
 
 #root {
