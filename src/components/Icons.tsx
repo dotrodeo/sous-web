@@ -177,6 +177,13 @@ export const ThumbDownIcon = (p: IconProps) => (
     </Svg>
 )
 
+export const SparklesIcon = (p: IconProps) => (
+    <Svg {...p}>
+        <path d="M10 3.5l1.6 4.4a2 2 0 0 0 1.2 1.2L17.2 10.7l-4.4 1.6a2 2 0 0 0-1.2 1.2L10 17.9l-1.6-4.4a2 2 0 0 0-1.2-1.2L2.8 10.7l4.4-1.6a2 2 0 0 0 1.2-1.2z" />
+        <path d="M18.5 3v4M16.5 5h4M18 16v4M16 18h4" />
+    </Svg>
+)
+
 export const ChevronDownIcon = (p: IconProps) => (
     <Svg {...p}>
         <path d="m6 9 6 6 6-6" />
