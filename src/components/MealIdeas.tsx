@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AiWorking } from './AiWorking'
 import { CheckIcon, PlusIcon, ShoppingCartIcon, ThumbDownIcon } from './Icons'
 import { useDismissMealIdea, useSuggestMeals } from '../hooks/useMealIdeas'
 import { useAddToShoppingList } from '../hooks/usePantry'
@@ -38,6 +39,7 @@ export function MealIdeas({
     const [listed, setListed] = useState<Set<string>>(() => new Set())
     const [selected, setSelected] = useState<Set<string>>(() => new Set())
     const [busy, setBusy] = useState<string | null>(null)
+    const [loadingMore, setLoadingMore] = useState(false)
 
     const toggle = (name: string) =>
         setSelected((prev) => {
@@ -49,6 +51,7 @@ export function MealIdeas({
     const picked = ideas.filter((i) => selected.has(i.name))
 
     const getIdeas = async (more: boolean) => {
+        setLoadingMore(more)
         const { ideas: next } = await suggest.mutateAsync({
             steer: steer.trim() || undefined,
             exclude: more ? ideas.map((i) => i.name) : undefined,
@@ -57,6 +60,18 @@ export function MealIdeas({
         setIdeas((prev) => (more ? [...prev, ...next] : next))
         if (!more) setSelected(new Set())
     }
+
+    const thinking = (
+        <AiWorking
+            label="thinking of dishes"
+            messages={[
+                'looking through your pantry…',
+                'thinking of dishes…',
+                'checking you have everything…',
+                'almost there…',
+            ]}
+        />
+    )
 
     const run = async (name: string, fn: () => Promise<unknown>) => {
         setBusy(name)
@@ -106,11 +121,7 @@ export function MealIdeas({
                 </button>
             </form>
 
-            {suggest.isPending && (
-                <div className="picker-hint" role="status">
-                    thinking of dishes…
-                </div>
-            )}
+            {suggest.isPending && !loadingMore && thinking}
             {suggest.isError && !suggest.isPending && (
                 <div className="picker-hint" role="alert">
                     {ideasError(suggest.error)}
@@ -192,6 +203,7 @@ export function MealIdeas({
                             </div>
                         )
                     })}
+                    {suggest.isPending && loadingMore && thinking}
                     {!suggest.isPending && (
                         <button
                             type="button"

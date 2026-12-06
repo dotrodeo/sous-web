@@ -3827,6 +3827,117 @@ textarea.field {
     margin-top: 14px;
 }
 
+/* ── AI working (components/AiWorking.tsx) ──
+   The indicator for anything AI does: the save button's rainbow ring (a rotating
+   conic gradient behind a fill inset 2px) around a card, with sparkles and a
+   shimmering line of text. */
+.ai-working {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 4px 0 14px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 600;
+}
+.ai-working::before {
+    content: '';
+    position: absolute;
+    z-index: -2;
+    left: 50%;
+    top: 50%;
+    width: 200%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    background: conic-gradient(
+        hsl(0 100% 55%),
+        hsl(60 100% 50%),
+        hsl(120 90% 45%),
+        hsl(180 90% 45%),
+        hsl(240 100% 62%),
+        hsl(300 90% 55%),
+        hsl(360 100% 55%)
+    );
+    animation: save-ring 2.4s linear infinite;
+}
+.ai-working::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 2px;
+    border-radius: 14px;
+    background: var(--surface);
+}
+.ai-working-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+    animation: ai-twinkle 1.6s ease-in-out infinite;
+}
+.ai-working-text {
+    background: linear-gradient(
+            90deg,
+            var(--ink) 0%,
+            var(--ink) 35%,
+            var(--accent) 50%,
+            var(--ink) 65%,
+            var(--ink) 100%
+        )
+        0 0 / 250% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation:
+        ai-fade-in 0.35s ease-out,
+        ai-shimmer 2s linear infinite;
+}
+@keyframes ai-twinkle {
+    0%,
+    100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.18) rotate(12deg);
+        opacity: 0.75;
+    }
+}
+@keyframes ai-shimmer {
+    from {
+        background-position: 100% 0;
+    }
+    to {
+        background-position: 0% 0;
+    }
+}
+@keyframes ai-fade-in {
+    from {
+        opacity: 0;
+        translate: 0 4px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    /* The ring and sparkles still show, but nothing moves. */
+    .ai-working::before,
+    .ai-working-icon,
+    .ai-working-text {
+        animation: none;
+    }
+    .ai-working-text {
+        color: var(--ink);
+        background: none;
+    }
+}
+.idea-list .ai-working {
+    margin-top: 14px;
+}
+
 /* ── Offline (#38) ── */
 .offline-bar {
     position: fixed;
