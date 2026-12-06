@@ -54,7 +54,9 @@ export function MealIdeas({
         setLoadingMore(more)
         const { ideas: next } = await suggest.mutateAsync({
             steer: steer.trim() || undefined,
-            exclude: more ? ideas.map((i) => i.name) : undefined,
+            // "more" and "new ideas" both leave out what's shown, so the server
+            // asks for different dishes instead of returning its cached batch.
+            exclude: ideas.length > 0 ? ideas.map((i) => i.name) : undefined,
         })
         setAsked(true)
         setIdeas((prev) => (more ? [...prev, ...next] : next))
