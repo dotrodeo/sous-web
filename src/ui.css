@@ -3746,41 +3746,81 @@ textarea.field {
     cursor: default;
 }
 .idea-card {
-    padding: 14px 4px;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 12px 4px;
     border-bottom: 1px solid var(--line);
+}
+.idea-pick {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    border: none;
+    background: transparent;
+    padding: 0;
+    color: var(--ink);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.idea-pick .check-circle {
+    margin-top: 1px;
+}
+.idea-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
 }
 .idea-head {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 10px;
+    align-items: center;
+    gap: 8px;
 }
 .idea-name {
     font-size: 17px;
     font-weight: 600;
 }
-.idea-meta {
+.idea-head .meal-tag {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--chip);
+    color: var(--ink-60);
+    font-size: 12px;
+    font-weight: 600;
+}
+.idea-meta,
+.idea-uses,
+.idea-extras {
     font-size: 14px;
     color: var(--ink-60);
 }
 .idea-desc {
-    margin-top: 4px;
     font-size: 15px;
 }
-.idea-uses,
-.idea-extras {
-    margin-top: 4px;
-    font-size: 14px;
-    color: var(--ink-60);
-}
 .idea-actions {
+    flex: none;
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-end;
     gap: 8px;
-    margin-top: 10px;
 }
-.idea-dismiss {
-    margin-left: auto;
+/* The add button stays in view at the bottom of the scrolling picker. */
+.idea-add-bar {
+    position: sticky;
+    bottom: -22px;
+    margin: 8px -26px -22px;
+    padding: 12px 26px 22px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+}
+.idea-add {
+    width: 100%;
+    justify-content: center;
 }
 .idea-more {
     width: 100%;

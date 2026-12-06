@@ -196,14 +196,22 @@ export function PlanPage() {
         await addMeals.mutateAsync({ planDayId: picker.dayId, mealIds: [mealId] })
         setPicker(null)
     }
-    /** A picked AI idea becomes a meal (its pantry items) on the day being planned. */
-    const addIdeaToTarget = async (idea: MealIdea) => {
+    /** Picked AI ideas become meals (their pantry items) on the day being planned. */
+    const addIdeasToTarget = async (ideas: MealIdea[]) => {
         if (!picker || picker.dayId == null) return
-        const meal = await upsertMeal.mutateAsync({
-            name: idea.name,
-            items: idea.uses.map((u) => ({ pantryItemId: u.pantryItemId, optional: u.optional })),
-        })
-        await addMeals.mutateAsync({ planDayId: picker.dayId, mealIds: [meal.id] })
+        const meals = []
+        for (const idea of ideas) {
+            meals.push(
+                await upsertMeal.mutateAsync({
+                    name: idea.name,
+                    items: idea.uses.map((u) => ({
+                        pantryItemId: u.pantryItemId,
+                        optional: u.optional,
+                    })),
+                }),
+            )
+        }
+        await addMeals.mutateAsync({ planDayId: picker.dayId, mealIds: meals.map((m) => m.id) })
         setPicker(null)
     }
     const newMeal = () => {
@@ -540,7 +548,7 @@ export function PlanPage() {
                                     a meal is a name and what you need from the pantry, no recipe.
                                 </div>
                                 {aiEnabled && pantry && (
-                                    <MealIdeas pantryId={pantry.id} onPick={addIdeaToTarget} />
+                                    <MealIdeas pantryId={pantry.id} onPick={addIdeasToTarget} />
                                 )}
                                 {suggestions.length > 0 && (
                                     <>

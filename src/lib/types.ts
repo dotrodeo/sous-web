@@ -310,6 +310,8 @@ export interface MealCompletion {
  *  the household can make now: every required ingredient is in stock or a staple. */
 export interface MealIdea {
     name: string
+    /** A main dish, or a side to go with one (soupi 2.11.0+). */
+    course: 'main' | 'side'
     cuisine: string
     description: string
     minutes: number
