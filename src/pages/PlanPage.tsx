@@ -9,6 +9,7 @@ import {
     ShoppingCartIcon,
     XIcon,
 } from '../components/Icons'
+import { MealIdeas } from '../components/MealIdeas'
 import { MealSheet } from '../components/MealSheet'
 import { PlanShoppingSheet } from '../components/PlanShoppingSheet'
 import {
@@ -23,14 +24,16 @@ import {
     useDeleteMeal,
     useMeals,
     useRemoveMealFromPlan,
+    useUpsertMeal,
 } from '../hooks/useMeals'
+import { useAiEnabled } from '../hooks/useMealIdeas'
 import { mealAvailability, mealSuggestions, plannedMealIds } from '../lib/meals'
 import { usePantry } from '../hooks/usePantry'
 import { SaveButton } from '../components/SaveButton'
 import { buildPlanShopping } from '../lib/planShopping'
 import { useIngredientLinks } from '../hooks/useIngredientLinks'
 import { recipeAvailability } from '../lib/recipeHelper'
-import type { ItemCategory, Meal, PantryItem, PlanDay, Recipe } from '../lib/types'
+import type { ItemCategory, Meal, MealIdea, PantryItem, PlanDay, Recipe } from '../lib/types'
 
 // ── Date helpers (plan dates are full ISO8601; we group/label by day key) ──
 const dayKey = (date: string | null): string | null => (date ? date.slice(0, 10) : null)
@@ -84,6 +87,8 @@ export function PlanPage() {
     const addMeals = useAddMealsToPlan()
     const removeMeal = useRemoveMealFromPlan()
     const deleteMeal = useDeleteMeal()
+    const upsertMeal = useUpsertMeal()
+    const aiEnabled = useAiEnabled()
     const [pickerTab, setPickerTab] = useState<'meal' | 'recipe'>('recipe')
     /** The meal sheet: an existing meal (by id, so it shows fresh data) or a new one for a day. */
     const [mealSheet, setMealSheet] = useState<{ mealId: number | null; dayId?: number } | null>(
@@ -189,6 +194,24 @@ export function PlanPage() {
     const addMealToTarget = async (mealId: number) => {
         if (!picker || picker.dayId == null) return
         await addMeals.mutateAsync({ planDayId: picker.dayId, mealIds: [mealId] })
+        setPicker(null)
+    }
+    /** Picked AI ideas become meals (their pantry items) on the day being planned. */
+    const addIdeasToTarget = async (ideas: MealIdea[]) => {
+        if (!picker || picker.dayId == null) return
+        const meals = []
+        for (const idea of ideas) {
+            meals.push(
+                await upsertMeal.mutateAsync({
+                    name: idea.name,
+                    items: idea.uses.map((u) => ({
+                        pantryItemId: u.pantryItemId,
+                        optional: u.optional,
+                    })),
+                }),
+            )
+        }
+        await addMeals.mutateAsync({ planDayId: picker.dayId, mealIds: meals.map((m) => m.id) })
         setPicker(null)
     }
     const newMeal = () => {
@@ -524,6 +547,9 @@ export function PlanPage() {
                                 <div className="picker-hint">
                                     a meal is a name and what you need from the pantry, no recipe.
                                 </div>
+                                {aiEnabled && pantry && (
+                                    <MealIdeas pantryId={pantry.id} onPick={addIdeasToTarget} />
+                                )}
                                 {suggestions.length > 0 && (
                                     <>
                                         <div className="section-label picker-section">
