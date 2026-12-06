@@ -165,6 +165,9 @@ export interface User {
     email: string | null
     name: string | null
     themePreference: string | null
+    /** AI features (meal ideas, the import's AI fallback). Set by an admin; absent
+     *  from soupi before 2.11.0. */
+    aiEnabled?: boolean
     defaultHouseholdId: number
     createdAt: string
     updatedAt: string
@@ -301,4 +304,23 @@ export interface MealPatch {
 export interface MealCompletion {
     finishedPantryItems: number[]
     lowPantryItems: number[]
+}
+
+/** POST /household/{id}/meal-ideas (soupi 2.11.0+, users with aiEnabled). A real dish
+ *  the household can make now: every required ingredient is in stock or a staple. */
+export interface MealIdea {
+    name: string
+    cuisine: string
+    description: string
+    minutes: number
+    /** In-stock pantry items it uses. */
+    uses: { pantryItemId: number; name: string; optional: boolean }[]
+    staples: string[]
+    /** Optional extras the household doesn't have. */
+    missingOptional: string[]
+}
+
+export interface MealIdeasRequest {
+    steer?: string
+    exclude?: string[]
 }

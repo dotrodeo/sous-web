@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import {
     CalendarPlusIcon,
     ChevronRightIcon,
+    CookIcon,
     PlanIcon,
     PlusIcon,
     SearchIcon,
     ShoppingCartIcon,
     XIcon,
 } from '../components/Icons'
+import { MealIdeasSheet } from '../components/MealIdeasSheet'
 import { MealSheet } from '../components/MealSheet'
 import { PlanShoppingSheet } from '../components/PlanShoppingSheet'
 import {
@@ -31,17 +33,7 @@ import { buildPlanShopping } from '../lib/planShopping'
 import { useIngredientLinks } from '../hooks/useIngredientLinks'
 import { recipeAvailability } from '../lib/recipeHelper'
 import type { ItemCategory, Meal, PantryItem, PlanDay, Recipe } from '../lib/types'
-
-// ── Date helpers (plan dates are full ISO8601; we group/label by day key) ──
-const dayKey = (date: string | null): string | null => (date ? date.slice(0, 10) : null)
-
-function todayKey(): string {
-    const d = new Date()
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-/** Noon UTC so slicing the day back out is timezone-stable. */
-const isoFromKey = (key: string): string => `${key}T12:00:00.000Z`
+import { dayKey, isoFromKey, todayKey } from '../lib/planDates'
 
 function labelForKey(key: string | null): string {
     if (!key) return 'any time'
@@ -99,6 +91,7 @@ export function PlanPage() {
     const [pendingRemove, setPendingRemove] = useState<ScheduleTarget | null>(null)
     const [busy, setBusy] = useState(false)
     const [shopOpen, setShopOpen] = useState(false)
+    const [ideasOpen, setIdeasOpen] = useState(false)
 
     const pantryItems = useMemo<PantryItem[]>(() => pantry?.pantryItems ?? [], [pantry])
     const categories = useMemo<ItemCategory[]>(
@@ -284,19 +277,31 @@ export function PlanPage() {
                     <div className="summary">{summary}</div>
                 </div>
 
-                {totalMeals > 0 && pantry && (
-                    <button
-                        type="button"
-                        className="btn-pill plan-shop-btn"
-                        onClick={() => setShopOpen(true)}
-                    >
-                        <ShoppingCartIcon size={18} />
-                        shop for the plan
-                        {missingCount > 0 && (
-                            <span className="plan-shop-count">· {missingCount}</span>
-                        )}
-                    </button>
-                )}
+                <div className="plan-pills">
+                    {plan && pantry && (
+                        <button
+                            type="button"
+                            className="btn-pill plan-shop-btn"
+                            onClick={() => setIdeasOpen(true)}
+                        >
+                            <CookIcon size={18} />
+                            what can i make?
+                        </button>
+                    )}
+                    {totalMeals > 0 && pantry && (
+                        <button
+                            type="button"
+                            className="btn-pill plan-shop-btn"
+                            onClick={() => setShopOpen(true)}
+                        >
+                            <ShoppingCartIcon size={18} />
+                            shop for the plan
+                            {missingCount > 0 && (
+                                <span className="plan-shop-count">· {missingCount}</span>
+                            )}
+                        </button>
+                    )}
+                </div>
 
                 {futureDays.length === 0 ? (
                     <div className="empty-state">
@@ -433,6 +438,18 @@ export function PlanPage() {
                     rows={shopping.rows}
                     recipeCount={shopping.recipeCount}
                     onClose={() => setShopOpen(false)}
+                />
+            )}
+
+            {ideasOpen && plan && pantry && (
+                <MealIdeasSheet
+                    plan={plan}
+                    recipes={recipes ?? []}
+                    pantryItems={pantryItems}
+                    links={links}
+                    pantryId={pantry.id}
+                    onOpenRecipe={(id) => navigate(`/recipes/${id}`)}
+                    onClose={() => setIdeasOpen(false)}
                 />
             )}
 

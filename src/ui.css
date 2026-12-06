@@ -3719,6 +3719,81 @@ textarea.field {
     padding: 2px 8px;
 }
 
+/* ── Meal ideas: "what can i make?" ── */
+.plan-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+}
+.idea-recipe-name {
+    border: none;
+    background: transparent;
+    padding: 0;
+    color: var(--ink);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.idea-steer {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin: 6px 0 12px;
+}
+.idea-steer .field {
+    flex: 1;
+    min-width: 0;
+}
+.idea-steer .btn-pill {
+    flex: none;
+    font-family: inherit;
+}
+.idea-steer .btn-pill:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+.idea-card {
+    padding: 14px 2px;
+    border-bottom: 1px solid var(--line);
+}
+.idea-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+}
+.idea-name {
+    font-size: 17px;
+    font-weight: 600;
+}
+.idea-meta {
+    font-size: 14px;
+    color: var(--ink-60);
+}
+.idea-desc {
+    margin-top: 4px;
+    font-size: 15px;
+}
+.idea-uses,
+.idea-extras {
+    margin-top: 4px;
+    font-size: 14px;
+    color: var(--ink-60);
+}
+.idea-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+}
+.idea-dismiss {
+    margin-left: auto;
+}
+.idea-more {
+    width: 100%;
+    margin-top: 14px;
+}
+
 /* ── Offline (#38) ── */
 .offline-bar {
     position: fixed;

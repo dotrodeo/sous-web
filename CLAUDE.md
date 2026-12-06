@@ -64,6 +64,13 @@ framework. There are no tests; CI runs format, lint, build and a Docker build.
   `components/MealSheet.tsx` (view, edit or create, and "I made this").
   `lib/meals.ts` counts availability (required items; low counts as in stock) and
   picks suggestions (meals not on the plan). `lib/planShopping.ts` includes meals.
+- Meal ideas ("what can i make?" on the Plan page, `components/MealIdeasSheet.tsx`):
+  saved recipes the pantry fully covers (`recipeAvailability`), then, for users
+  with `User.aiEnabled` (`useAiEnabled()`; an admin sets it in soupi 2.11.0+), AI
+  dish ideas from soupi `POST /meal-ideas` with an optional short steer
+  (`hooks/useMealIdeas.ts`). "today" adds to today's plan day (made if missing;
+  date helpers in `lib/planDates.ts`); an idea is saved as a `Meal` from its
+  `uses`. Missing optional extras go on the list by name; "not for us" dismisses.
 - Notes (#43): one free-text field per recipe, edited in the editor. "I made this"
   sends a dated line (`lib/notes.ts`) that soupi appends.
 - `src/components/Sortable.tsx`: drag-and-drop reordering (dnd-kit) for the

@@ -11,6 +11,8 @@ import type {
     ItemCategoryPatch,
     Meal,
     MealCompletion,
+    MealIdea,
+    MealIdeasRequest,
     MealPatch,
     Pantry,
     PantryItem,
@@ -111,4 +113,12 @@ export const mealService = {
         api.delete(`/household/${hid}/meals/${id}`),
     complete: (api: ApiClient, hid: number, id: number, completion: MealCompletion) =>
         api.post<void>(`/household/${hid}/meals/${id}/made`, completion),
+}
+
+/** Meal ideas from the pantry (soupi 2.11.0+): AI, only for users with aiEnabled. */
+export const mealIdeaService = {
+    suggest: (api: ApiClient, hid: number, request: MealIdeasRequest) =>
+        api.post<{ ideas: MealIdea[] }>(`/household/${hid}/meal-ideas`, request),
+    dismiss: (api: ApiClient, hid: number, name: string) =>
+        api.post<void>(`/household/${hid}/meal-ideas/dismissals`, { name }),
 }
