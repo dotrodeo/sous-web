@@ -3719,20 +3719,13 @@ textarea.field {
     padding: 2px 8px;
 }
 
-/* ── Meal ideas: "what can i make?" ── */
-.plan-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 10px;
-}
-.idea-recipe-name {
-    border: none;
-    background: transparent;
-    padding: 0;
-    color: var(--ink);
-    font-family: inherit;
-    text-align: left;
-    cursor: pointer;
+/* ── Meal ideas (AI) in add to plan › a meal ── */
+/* With ideas the picker can outgrow the screen: the card scrolls. */
+.sheet-card.picker {
+    max-height: calc(100vh - 24px);
+    max-height: calc(var(--vv-height, 100dvh) - env(safe-area-inset-top, 0px) - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 .idea-steer {
     display: flex;
@@ -3753,7 +3746,7 @@ textarea.field {
     cursor: default;
 }
 .idea-card {
-    padding: 14px 2px;
+    padding: 14px 4px;
     border-bottom: 1px solid var(--line);
 }
 .idea-head {
