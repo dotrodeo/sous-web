@@ -1,9 +1,11 @@
 // Thin HTTP client mirroring sous-swift/Utils/APIHelper.swift:
 //  - base URL from env
-//  - Authorization: Bearer <jwt> from Clerk on every request
+//  - Authorization: Bearer <jwt> from Clerk (or the demo token) on every request
 //  - JSON encode/decode, throw on non-2xx
 //
-// Pair with the useApi() hook, which binds this to Clerk's getToken().
+// Pair with the useApi() hook, which binds this to the session's getToken().
+
+import { endDemo, isDemoToken } from './demo'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL
 
@@ -40,7 +42,7 @@ export function createApiClient(getToken: GetToken) {
         opts: { query?: Query; body?: unknown; keepalive?: boolean } = {},
     ): Promise<T> {
         const token = await getToken()
-        if (!token) throw new ApiError(401, 'Not authenticated (no Clerk session token)')
+        if (!token) throw new ApiError(401, 'Not authenticated (no session token)')
 
         const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
         if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
@@ -55,6 +57,8 @@ export function createApiClient(getToken: GetToken) {
 
         if (!res.ok) {
             const body = await res.text().catch(() => '')
+            // An expired or deleted demo: back to the sign-in screen.
+            if (res.status === 401 && isDemoToken(token)) endDemo()
             throw new ApiError(res.status, `${method} ${endpoint} → ${res.status}`, body)
         }
 

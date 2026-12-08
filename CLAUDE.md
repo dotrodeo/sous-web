@@ -70,6 +70,13 @@ framework. There are no tests; CI runs format, lint, build and a Docker build.
   (`hooks/useMealIdeas.ts`). Picking one saves it as a `Meal` from its `uses` and
   adds it to the day being planned. Missing optional extras go on the list by name;
   "not for us" dismisses.
+- Demo mode: `/demo` (and "try the demo" on the sign-in screen) asks soupi
+  `POST /demo` for a throwaway household with sample data and a demo token
+  (`lib/demo.ts`, kept in localStorage until it expires after 24 h or is left).
+  `hooks/useSession.ts` returns the demo session when there is one, else Clerk's:
+  use it, not Clerk's `useAuth()`, for the signed-in state, user id or token. A 401
+  on a demo token ends the demo. `components/Demo.tsx` has the start screen, the
+  welcome note and the sidebar note; settings hides sharing and joining in a demo.
 - Notes (#43): one free-text field per recipe, edited in the editor. "I made this"
   sends a dated line (`lib/notes.ts`) that soupi appends.
 - `src/components/Sortable.tsx`: drag-and-drop reordering (dnd-kit) for the

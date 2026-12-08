@@ -1,6 +1,8 @@
 import { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useClerk } from '@clerk/clerk-react'
+import { useLeaveDemo } from '../hooks/useLeaveDemo'
+import { useSession } from '../hooks/useSession'
 import { QRCodeSVG } from 'qrcode.react'
 import {
     ChevronRightIcon,
@@ -32,6 +34,8 @@ const THEME_OPTIONS: ThemePreference[] = ['system', 'light', 'dark']
 export function SettingsPage() {
     const navigate = useNavigate()
     const { signOut } = useClerk()
+    const { isDemo } = useSession()
+    const leaveDemo = useLeaveDemo()
     const queryClient = useQueryClient()
     const { data: user } = useUser()
     const household = useActiveHousehold()
@@ -67,6 +71,14 @@ export function SettingsPage() {
                     <h1>settings</h1>
                     <div className="summary">household settings</div>
                 </div>
+
+                {isDemo && (
+                    <div className="demo-settings-note">
+                        <strong>this is the demo kitchen.</strong> it’s sample data that only you
+                        can see, deleted after 24 hours. sharing and joining households are turned
+                        off.
+                    </div>
+                )}
 
                 <div className="settings-list">
                     <div className="settings-row appearance">
@@ -120,42 +132,47 @@ export function SettingsPage() {
                         </span>
                     </button>
 
-                    <button
-                        type="button"
-                        className="settings-row"
-                        onClick={() => {
-                            setCopied(false)
-                            setShareOpen(true)
-                        }}
-                    >
-                        <span className="icon">
-                            <ShareQrIcon size={22} />
-                        </span>
-                        <span className="label">share household</span>
-                        <span className="chev">
-                            <ChevronRightIcon size={20} />
-                        </span>
-                    </button>
+                    {!isDemo && (
+                        <>
+                            <button
+                                type="button"
+                                className="settings-row"
+                                onClick={() => {
+                                    setCopied(false)
+                                    setShareOpen(true)
+                                }}
+                            >
+                                <span className="icon">
+                                    <ShareQrIcon size={22} />
+                                </span>
+                                <span className="label">share household</span>
+                                <span className="chev">
+                                    <ChevronRightIcon size={20} />
+                                </span>
+                            </button>
 
-                    <button
-                        type="button"
-                        className="settings-row"
-                        onClick={() => setJoinOpen(true)}
-                    >
-                        <span className="icon">
-                            <ScanIcon size={22} />
-                        </span>
-                        <span className="label">join household</span>
-                        <span className="chev">
-                            <ChevronRightIcon size={20} />
-                        </span>
-                    </button>
+                            <button
+                                type="button"
+                                className="settings-row"
+                                onClick={() => setJoinOpen(true)}
+                            >
+                                <span className="icon">
+                                    <ScanIcon size={22} />
+                                </span>
+                                <span className="label">join household</span>
+                                <span className="chev">
+                                    <ChevronRightIcon size={20} />
+                                </span>
+                            </button>
+                        </>
+                    )}
                 </div>
 
                 <button
                     type="button"
                     className="logout-btn"
                     onClick={async () => {
+                        if (isDemo) return leaveDemo()
                         // This device's alerts and timers belong to the signed-in user.
                         await disableAlerts()
                         clearTimers()
@@ -165,7 +182,7 @@ export function SettingsPage() {
                     }}
                 >
                     <LogoutIcon size={20} />
-                    log out
+                    {isDemo ? 'leave demo' : 'log out'}
                 </button>
 
                 <div className="version-line">sous · {__APP_VERSION__}</div>
