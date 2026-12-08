@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
-import { useAuth } from '@clerk/clerk-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { subscribeToHouseholdEvents, type SSEEvent } from '../lib/sse'
 import { useActiveHousehold } from './useUser'
+import { useSession } from './useSession'
 
 /**
  * Subscribes to the household SSE stream and invalidates the affected queries
@@ -15,7 +15,7 @@ import { useActiveHousehold } from './useUser'
 export function useHouseholdEvents() {
     const household = useActiveHousehold()
     const householdId = household?.id
-    const { getToken } = useAuth()
+    const { getToken } = useSession()
     const qc = useQueryClient()
 
     useEffect(() => {

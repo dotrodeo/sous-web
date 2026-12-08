@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { useAuth } from '@clerk/clerk-react'
 import { useIsRestoring, useMutationState, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../lib/useApi'
 import { PANTRY_PATCH, clearOfflineCache, registerPantryPatch, useOnline } from '../lib/offline'
 import type { User } from '../lib/types'
+import { useSession } from '../hooks/useSession'
 
 /**
  * Signed-in setup for offline use (#38): registers how queued list changes run,
@@ -14,7 +14,7 @@ export function OfflineSync() {
     const api = useApi()
     const qc = useQueryClient()
     const restoring = useIsRestoring()
-    const { userId } = useAuth()
+    const { userId } = useSession()
 
     useEffect(() => {
         registerPantryPatch(qc, api)
@@ -94,7 +94,7 @@ export function StartOffline({ online = false }: { online?: boolean }) {
  * throws; StartupErrorBoundary shows the same screen.)
  */
 export function OfflineStartNotice() {
-    const { isLoaded } = useAuth()
+    const { isLoaded } = useSession()
     const online = useOnline()
     // Clerk reports a failed script load as an unhandled rejection, not a render
     // error; and with a connection it may just never finish. Either way, say so.

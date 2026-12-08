@@ -1,9 +1,11 @@
-import { SignedIn, SignedOut, AuthenticateWithRedirectCallback } from '@clerk/clerk-react'
+import { AuthenticateWithRedirectCallback } from '@clerk/clerk-react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
+import { DemoStart, DemoWelcome } from './components/Demo'
 import { TimersDock } from './components/TimersDock'
 import { OfflineBar, OfflineStartNotice, OfflineSync } from './components/OfflineStatus'
 import { useHouseholdEvents } from './hooks/useHouseholdEvents'
+import { useSession } from './hooks/useSession'
 import { useThemePreference } from './hooks/useTheme'
 import { useTimerAlerts } from './hooks/useTimerAlerts'
 import { LoginPage } from './pages/LoginPage'
@@ -18,7 +20,7 @@ import { CategoriesPage } from './pages/CategoriesPage'
 import { IngredientMatchesPage } from './pages/IngredientMatchesPage'
 import './ui.css'
 
-/** Lives inside <SignedIn> so the SSE stream only runs when authenticated. */
+/** Rendered only when signed in, so the SSE stream only runs when authenticated. */
 function HouseholdEventsListener() {
     useHouseholdEvents()
     return null
@@ -37,39 +39,46 @@ function ThemeSync() {
 }
 
 function AuthedApp() {
+    // A Clerk account or the demo (hooks/useSession.ts). Nothing until Clerk loads.
+    const { isLoaded, isSignedIn, isDemo, userId } = useSession()
     return (
         <>
             <OfflineStartNotice />
-            <SignedOut>
-                <LoginPage />
-            </SignedOut>
-            <SignedIn>
-                <HouseholdEventsListener />
-                <ThemeSync />
-                <TimerAlertsSync />
-                <OfflineSync />
-                <OfflineBar />
-                <TimersDock />
-                <AppShell>
-                    <Routes>
-                        <Route index element={<Navigate to="/recipes" replace />} />
-                        <Route path="/recipes" element={<RecipesPage />} />
-                        <Route path="/recipes/new" element={<RecipeEditPage />} />
-                        <Route path="/recipes/:id" element={<RecipeDetailPage />} />
-                        <Route path="/recipes/:id/edit" element={<RecipeEditPage />} />
-                        <Route path="/plan" element={<PlanPage />} />
-                        <Route path="/pantry" element={<PantryPage />} />
-                        <Route path="/list" element={<ListPage />} />
-                        <Route path="/settings" element={<SettingsPage />} />
-                        <Route path="/settings/categories" element={<CategoriesPage />} />
-                        <Route
-                            path="/settings/ingredient-matches"
-                            element={<IngredientMatchesPage />}
-                        />
-                        <Route path="*" element={<Navigate to="/recipes" replace />} />
-                    </Routes>
-                </AppShell>
-            </SignedIn>
+            {isLoaded && !isSignedIn && <LoginPage />}
+            {isLoaded && isSignedIn && <SignedInApp key={userId ?? ''} isDemo={isDemo} />}
+        </>
+    )
+}
+
+function SignedInApp({ isDemo }: { isDemo: boolean }) {
+    return (
+        <>
+            {isDemo && <DemoWelcome />}
+            <HouseholdEventsListener />
+            <ThemeSync />
+            <TimerAlertsSync />
+            <OfflineSync />
+            <OfflineBar />
+            <TimersDock />
+            <AppShell>
+                <Routes>
+                    <Route index element={<Navigate to="/recipes" replace />} />
+                    <Route path="/recipes" element={<RecipesPage />} />
+                    <Route path="/recipes/new" element={<RecipeEditPage />} />
+                    <Route path="/recipes/:id" element={<RecipeDetailPage />} />
+                    <Route path="/recipes/:id/edit" element={<RecipeEditPage />} />
+                    <Route path="/plan" element={<PlanPage />} />
+                    <Route path="/pantry" element={<PantryPage />} />
+                    <Route path="/list" element={<ListPage />} />
+                    <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="/settings/categories" element={<CategoriesPage />} />
+                    <Route
+                        path="/settings/ingredient-matches"
+                        element={<IngredientMatchesPage />}
+                    />
+                    <Route path="*" element={<Navigate to="/recipes" replace />} />
+                </Routes>
+            </AppShell>
         </>
     )
 }
@@ -87,6 +96,8 @@ function App() {
                     />
                 }
             />
+            {/* Shareable demo link: opens a throwaway household with sample data. */}
+            <Route path="/demo" element={<DemoStart />} />
             <Route path="/*" element={<AuthedApp />} />
         </Routes>
     )

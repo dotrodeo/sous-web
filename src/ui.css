@@ -4664,3 +4664,62 @@ html[data-keyboard='open'] .plan-shop-list,
 html[data-keyboard='open'] .meal-sheet-body {
     padding-bottom: 16px;
 }
+
+/* Demo mode (components/Demo.tsx) */
+.demo-start {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 24px;
+    text-align: center;
+    font-size: 17px;
+    color: var(--ink-60);
+}
+.demo-start .submit {
+    max-width: 280px;
+}
+.demo-tips {
+    margin: 16px 0 0;
+    padding-left: 20px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink-60);
+}
+.demo-tips li + li {
+    margin-top: 8px;
+}
+.demo-tips strong {
+    color: var(--ink);
+}
+.demo-note {
+    margin: 0 10px 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--accent-soft);
+}
+.demo-note-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+}
+.demo-note-text {
+    margin: 2px 0 6px;
+    font-size: 13px;
+    color: var(--ink-60);
+}
+.demo-settings-note {
+    margin-top: 6px;
+    margin-bottom: 18px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--accent-soft);
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--ink-60);
+}
+.demo-settings-note strong {
+    color: var(--ink);
+}

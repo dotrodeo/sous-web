@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useSignIn, useSignUp } from '@clerk/clerk-react'
+import { useNavigate } from 'react-router-dom'
 import { Logo, EyeIcon, EyeOffIcon, CheckIcon } from '../components/Icons'
 
 type Mode = 'signin' | 'signup'
@@ -15,6 +16,7 @@ function clerkError(e: unknown): string {
 }
 
 export function LoginPage() {
+    const navigate = useNavigate()
     const { isLoaded: siReady, signIn, setActive: setActiveSignIn } = useSignIn()
     const { isLoaded: suReady, signUp, setActive: setActiveSignUp } = useSignUp()
 
@@ -298,6 +300,19 @@ export function LoginPage() {
                                     ? 'by creating an account you agree to our terms & privacy policy.'
                                     : ''}
                             </p>
+
+                            <div className="divider">
+                                <span className="rule" />
+                                <span>just looking?</span>
+                                <span className="rule" />
+                            </div>
+                            <button
+                                type="button"
+                                className="social-btn"
+                                onClick={() => navigate('/demo')}
+                            >
+                                try the demo, no account needed
+                            </button>
                         </>
                     )}
 

@@ -10,6 +10,8 @@ import type { MealIdea } from '../lib/types'
 function ideasError(err: unknown): string {
     if (err instanceof ApiError) {
         if (err.status === 403) return 'ai features aren’t turned on for your account.'
+        if (err.status === 429 && err.body?.includes('demo'))
+            return 'that’s all the ai ideas this demo gets. the rest of the app is yours to explore.'
         if (err.status === 429) return 'that’s a lot of ideas. try again in a few minutes.'
         if (err.status === 503) return 'meal ideas aren’t set up on the server yet.'
     }

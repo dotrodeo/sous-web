@@ -1,13 +1,12 @@
-import { useAuth } from '@clerk/clerk-react'
 import { useMemo } from 'react'
+import { useSession } from '../hooks/useSession'
 import { createApiClient } from './api'
 
 /**
- * Returns an API client bound to the current Clerk session.
- * getToken() with no args returns the default session JWT — the same token
- * sous-swift sends via `clerk.session?.getToken()?.jwt`.
+ * Returns an API client bound to the current session: the Clerk session JWT, or
+ * the demo token in demo mode (lib/demo.ts).
  */
 export function useApi() {
-    const { getToken } = useAuth()
-    return useMemo(() => createApiClient(() => getToken()), [getToken])
+    const { getToken } = useSession()
+    return useMemo(() => createApiClient(getToken), [getToken])
 }

@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
+import { DemoSidebarNote } from './Demo'
 import { Logo, RecipesIcon, PlanIcon, PantryIcon, ListIcon, SettingsIcon } from './Icons'
 import { useUser, useActiveHousehold } from '../hooks/useUser'
 import { initials } from '../lib/initials'
@@ -46,6 +47,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </NavLink>
                 ))}
                 <div className="sidebar-spacer" />
+                <DemoSidebarNote />
                 <NavLink
                     to="/settings"
                     onClick={scrollTopIfCurrent('/settings')}
