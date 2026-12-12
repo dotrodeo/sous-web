@@ -291,7 +291,7 @@ export const MoreIcon = ({ size = 22, className, style }: IconProps) => (
     </svg>
 )
 
-/** The sous mark: a chef's hat on a cobalt tile. Same geometry as
+/** The sous mark: a line-art chef's hat on a cobalt tile. Same geometry as
  *  scripts/generate-icons.mjs, which renders the PNG icons; keep them in sync. */
 export function Logo({ size = 40 }: { size?: number }) {
     return (
@@ -310,17 +310,17 @@ export function Logo({ size = 40 }: { size?: number }) {
                 rx="23"
                 style={{ fill: 'var(--accent-fill)' }}
             />
-            <path
-                d="M33.00 66.00 L33.00 55.96 A13 13 0 0 1 34.13 30.00 A16 16 0 0 1 65.87 30.00 A13 13 0 0 1 67.00 55.96 L67.00 66.00 Z"
-                style={{ fill: 'var(--brand)' }}
-            />
-            <path
-                d="M44.5 51 V66 M55.5 51 V66"
-                style={{ stroke: 'var(--accent-fill)' }}
-                strokeWidth="3.5"
+            <g
+                fill="none"
+                strokeWidth={size < 36 ? 5.5 : 4.5}
                 strokeLinecap="round"
-            />
-            <rect x="31" y="69.5" width="38" height="9" rx="2.5" style={{ fill: 'var(--brand)' }} />
+                strokeLinejoin="round"
+                style={{ stroke: 'var(--brand)' }}
+            >
+                <path d="M34.4 64.5 V54.7 A12.9 12.9 0 0 1 35.5 28.9 A16 16 0 0 1 64.5 28.9 A12.9 12.9 0 0 1 65.6 54.7 V64.5 Z" />
+                <path d="M45.1 54.7 V63.5 M54.9 54.7 V63.5" />
+                <rect x="32.4" y="69.9" width="35.2" height="9" rx="2.9" />
+            </g>
         </svg>
     )
 }
