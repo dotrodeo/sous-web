@@ -1,6 +1,6 @@
 // Generates the logo SVGs and PNG icons from one vector source: the chef's hat
-// (three circles for the puff, a body with two pleats, and a band) on a cobalt
-// tile, plus "sous" set in Jost 600 and converted to outlines so the SVGs don't
+// drawn as line art (an outlined puff and body with two pleats, and an outlined
+// band, in one rounded sunflower stroke) on a cobalt tile, plus "sous" set in Jost 600 and converted to outlines so the SVGs don't
 // depend on the font. No npm dependencies: PNGs are rasterized with headless
 // Chrome or chrome-headless-shell.
 //
@@ -18,9 +18,11 @@ const SUNFLOWER = '#FFC93C'
 const INK = '#1B1B1F'
 
 const HAT_PUFF =
-    'M33.00 66.00 L33.00 55.96 A13 13 0 0 1 34.13 30.00 A16 16 0 0 1 65.87 30.00 A13 13 0 0 1 67.00 55.96 L67.00 66.00 Z'
-const HAT_PLEATS = 'M44.5 51 V66 M55.5 51 V66'
-const HAT_BAND = { x: 31, y: 69.5, width: 38, height: 9, rx: 2.5 }
+    'M34.4 64.5 V54.7 A12.9 12.9 0 0 1 35.5 28.9 A16 16 0 0 1 64.5 28.9 A12.9 12.9 0 0 1 65.6 54.7 V64.5 Z'
+const HAT_PLEATS = 'M45.1 54.7 V63.5 M54.9 54.7 V63.5'
+const HAT_BAND = { x: 32.4, y: 69.9, width: 35.2, height: 9, rx: 2.9 }
+/** Stroke width on the 100x100 grid. Small favicons use a heavier line so it stays visible. */
+const HAT_STROKE = 4.5
 
 /** "sous" outlines: [translateX, scale, path] per letter, baseline at y=76. */
 const WORDMARK_LETTERS = [
@@ -48,23 +50,23 @@ const WORDMARK_LETTERS = [
 const WORDMARK_WIDTH = 328
 
 /** The hat on a 100x100 grid, optionally scaled about the center (maskable icons). */
-function hat(scale = 1) {
+function hat(scale = 1, stroke = HAT_STROKE) {
     const t = scale === 1 ? '' : ` transform="translate(50 50) scale(${scale}) translate(-50 -50)"`
     const b = HAT_BAND
     return (
-        `<g${t}><path d="${HAT_PUFF}" fill="${SUNFLOWER}"/>` +
-        `<path d="${HAT_PLEATS}" stroke="${COBALT}" stroke-width="3.5" stroke-linecap="round"/>` +
-        `<rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" rx="${b.rx}" fill="${SUNFLOWER}"/></g>`
+        `<g${t} fill="none" stroke="${SUNFLOWER}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">` +
+        `<path d="${HAT_PUFF}"/><path d="${HAT_PLEATS}"/>` +
+        `<rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" rx="${b.rx}"/></g>`
     )
 }
 
 /** 'tile': rounded tile with transparent corners. 'square': full bleed (the OS applies its own mask). */
-function mark(shape, scale = 1) {
+function mark(shape, scale = 1, stroke = HAT_STROKE) {
     const bg =
         shape === 'tile'
             ? `<rect x="2" y="2" width="96" height="96" rx="23" fill="${COBALT}"/>`
             : `<rect width="100" height="100" fill="${COBALT}"/>`
-    return bg + hat(scale)
+    return bg + hat(scale, stroke)
 }
 
 const svg = (inner, width, height, viewBox) =>
@@ -83,17 +85,17 @@ const wordmark = () => {
 }
 
 const PNGS = [
-    // [file, size, shape, hat scale]
-    ['favicon.png', 32, 'tile', 1],
-    ['favicon-16.png', 16, 'tile', 1],
-    ['favicon-32.png', 32, 'tile', 1],
-    ['favicon-48.png', 48, 'tile', 1],
-    ['apple-touch-icon.png', 180, 'square', 1],
-    ['icon-192.png', 192, 'square', 1],
-    ['icon-512.png', 512, 'square', 1],
+    // [file, size, shape, hat scale, stroke]
+    ['favicon.png', 32, 'tile', 1, 6],
+    ['favicon-16.png', 16, 'tile', 1, 7],
+    ['favicon-32.png', 32, 'tile', 1, 6],
+    ['favicon-48.png', 48, 'tile', 1, 5.5],
+    ['apple-touch-icon.png', 180, 'square', 1, HAT_STROKE],
+    ['icon-192.png', 192, 'square', 1, HAT_STROKE],
+    ['icon-512.png', 512, 'square', 1, HAT_STROKE],
     // Maskable icons keep the hat inside the central 80% safe zone.
-    ['icon-maskable-192.png', 192, 'square', 0.78],
-    ['icon-maskable-512.png', 512, 'square', 0.78],
+    ['icon-maskable-192.png', 192, 'square', 0.85, HAT_STROKE],
+    ['icon-maskable-512.png', 512, 'square', 0.85, HAT_STROKE],
 ]
 
 const icons = new URL('../public/icons/', import.meta.url)
@@ -108,9 +110,9 @@ if (!chrome) {
 }
 const tmp = await mkdtemp(path.join(tmpdir(), 'sous-icons-'))
 try {
-    for (const [file, size, shape, scale] of PNGS) {
+    for (const [file, size, shape, scale, stroke] of PNGS) {
         const src = path.join(tmp, `${file}.svg`)
-        await writeFile(src, svg(mark(shape, scale), size, size, '0 0 100 100'))
+        await writeFile(src, svg(mark(shape, scale, stroke), size, size, '0 0 100 100'))
         execFileSync(
             chrome,
             [
