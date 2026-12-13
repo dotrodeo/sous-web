@@ -44,9 +44,13 @@ framework. There are no tests; CI runs format, lint, build and a Docker build.
 - Ingredient matching (#39): `src/lib/recipeHelper.ts` matches each recipe
   ingredient to a pantry item, first by the household's ingredient links (soupi
   `/ingredient-links`, keyed by `ingredientKey()`: the parsed item or the line,
-  normalized like soupi does), then by fuzzy name. A link with no pantry item means
+  normalized like soupi does), then by name, word by word (`lib/ingredientMatch.ts`:
+  the last word must match and every word of the pantry item's name must appear,
+  so "tomato sauce" never matches "tomato paste"). A link with no pantry item means
   "always have" (`untracked`): counted as available, skipped by "shop for the
-  plan". Pass the links (`useIngredientLinks`) wherever you match or count.
+  plan". A `noMatch` link means "not in my pantry": only an item with the
+  ingredient's own name matches it. Pass the links (`useIngredientLinks`) wherever
+  you match or count.
 - Optional ingredients (#60): `Ingredient.optional`. Count availability with
   `recipeAvailability()` (have/need over required ingredients only), never
   `ingredients.length`; `lib/planShopping.ts` skips optional and untracked ones. In

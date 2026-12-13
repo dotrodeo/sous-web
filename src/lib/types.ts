@@ -266,6 +266,9 @@ export interface IngredientLink {
     name: string
     householdId: number
     pantryItemId: number | null
+    /** "Not in my pantry": no pantry item, and never matched to a similar one.
+     *  Missing from soupi versions before it existed. */
+    noMatch?: boolean
     pantryItem: { id: number; name: string; deletedAt: string | null } | null
     createdAt: string
     updatedAt: string

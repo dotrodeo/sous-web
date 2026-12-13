@@ -589,6 +589,7 @@ export function RecipeDetailPage() {
                     match={matching}
                     line={lineFor(matching.ingredient.id, matching.ingredient.sentence)}
                     pantryItems={pantryItems}
+                    pantryId={pantry?.id}
                     onClose={() => setMatching(null)}
                 />
             )}
