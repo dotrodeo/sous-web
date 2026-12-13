@@ -3,11 +3,11 @@
 // data, so this stays a pure recompute.
 //
 // Matching (#39): a household's ingredient links come first (an ingredient
-// name means a particular pantry item, or isn't tracked at all); otherwise an
-// ingredient fuzzy-matches a pantry item by name.
+// name means a particular pantry item, isn't tracked at all, or isn't in the
+// pantry); otherwise an ingredient matches a pantry item by name, word by word
+// (ingredientMatch.ts).
 
-import { FuzzySearch } from './fuzzySearch'
-import { FUZZY_SEARCH_THRESHOLD } from './constants'
+import { bestPantryMatch, sameName } from './ingredientMatch'
 import type { Ingredient, IngredientLink, PantryItem, Recipe } from './types'
 
 /** An ingredient paired with its best pantry match (DetailView.swift). */
@@ -36,17 +36,16 @@ export function ingredientKey(ingredient: Ingredient): string {
 }
 
 /** Match each recipe ingredient to a pantry item: by the household's links, then
- *  by fuzzy name. */
+ *  by name. */
 export function matchIngredientsToPantry(
     recipe: Recipe,
     pantryItems: PantryItem[],
     links: IngredientLink[] = [],
 ): PantryMatchedIngredient[] {
-    const search = new FuzzySearch(pantryItems, (p) => p.name)
     const byName = new Map(links.map((l) => [l.name, l]))
     return (recipe.ingredients ?? []).map((ingredient) => {
         const link = byName.get(ingredientKey(ingredient)) ?? null
-        if (link && link.pantryItemId == null) {
+        if (link && link.pantryItemId == null && !link.noMatch) {
             return {
                 id: ingredient.id,
                 ingredient,
@@ -58,7 +57,7 @@ export function matchIngredientsToPantry(
         }
         if (link) {
             const linked = pantryItems.find((p) => p.id === link.pantryItemId)
-            // A link to an item that's since been deleted falls back to fuzzy.
+            // A link to an item that's since been deleted falls back to matching by name.
             if (linked) {
                 return {
                     id: ingredient.id,
@@ -73,15 +72,19 @@ export function matchIngredientsToPantry(
         const item = ingredient.item?.trim()
         let pantryItem: PantryItem | null = null
         if (item) {
-            const top = search.search(item)[0]
-            if (top && top.score <= FUZZY_SEARCH_THRESHOLD) pantryItem = top.item
+            // "Not in my pantry" rules out near matches ("tomato paste" for
+            // "tomato sauce"), but an item by the ingredient's own name, such as
+            // one added from the recipe since, still matches.
+            pantryItem = link?.noMatch
+                ? (pantryItems.find((p) => sameName(item, p.name)) ?? null)
+                : bestPantryMatch(item, pantryItems, (p) => p.name)
         }
         return {
             id: ingredient.id,
             ingredient,
             pantryItem,
             untracked: false,
-            link: null,
+            link: link?.noMatch ? link : null,
             unparsed: !item,
         }
     })

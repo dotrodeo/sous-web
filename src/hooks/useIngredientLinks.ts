@@ -14,14 +14,15 @@ export function useIngredientLinks() {
     })
 }
 
-/** PUT /household/{id}/ingredient-links — match an ingredient to a pantry item, or
- *  `pantryItemId: null` for "always have, don't track". */
+/** PUT /household/{id}/ingredient-links — match an ingredient to a pantry item,
+ *  `pantryItemId: null` for "always have, don't track", or `noMatch` for "not in
+ *  my pantry". */
 export function useSetIngredientLink() {
     const api = useApi()
     const household = useActiveHousehold()
     const qc = useQueryClient()
     return useMutation({
-        mutationFn: (body: { name: string; pantryItemId: number | null }) =>
+        mutationFn: (body: { name: string; pantryItemId: number | null; noMatch?: boolean }) =>
             ingredientLinkService.upsert(api, household!.id, body),
         onSuccess: () => qc.invalidateQueries({ queryKey: ['ingredientLinks', household?.id] }),
     })

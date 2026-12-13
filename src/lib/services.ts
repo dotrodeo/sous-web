@@ -77,8 +77,11 @@ export const pantryService = {
 export const ingredientLinkService = {
     list: (api: ApiClient, hid: number) =>
         api.get<IngredientLink[]>(`/household/${hid}/ingredient-links`),
-    upsert: (api: ApiClient, hid: number, body: { name: string; pantryItemId: number | null }) =>
-        api.put<IngredientLink>(`/household/${hid}/ingredient-links`, body),
+    upsert: (
+        api: ApiClient,
+        hid: number,
+        body: { name: string; pantryItemId: number | null; noMatch?: boolean },
+    ) => api.put<IngredientLink>(`/household/${hid}/ingredient-links`, body),
     remove: (api: ApiClient, hid: number, id: number) =>
         api.delete(`/household/${hid}/ingredient-links/${id}`),
 }

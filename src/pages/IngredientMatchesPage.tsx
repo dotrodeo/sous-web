@@ -57,12 +57,13 @@ export function IngredientMatchesPage() {
                 {(links ?? []).length > 0 && (
                     <div className="match-rows">
                         {(links ?? []).map((l) => {
-                            const target =
-                                l.pantryItemId == null
-                                    ? 'always have (not tracked)'
-                                    : l.pantryItem?.deletedAt
-                                      ? `${l.pantryItem.name} (deleted, matched automatically)`
-                                      : (l.pantryItem?.name ?? 'unknown item')
+                            const target = l.noMatch
+                                ? 'not in my pantry'
+                                : l.pantryItemId == null
+                                  ? 'always have (not tracked)'
+                                  : l.pantryItem?.deletedAt
+                                    ? `${l.pantryItem.name} (deleted, matched automatically)`
+                                    : (l.pantryItem?.name ?? 'unknown item')
                             return (
                                 <div className="match-row" key={l.id}>
                                     <div className="match-row-text">
