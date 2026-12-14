@@ -6,6 +6,16 @@ import { FuzzySearch, type FuzzyMatchResult } from './fuzzySearch'
 export interface IngredientKeyword {
     keyword: string
     fullIngredient: string
+    /** The words of the ingredient's name (parsed item, else the line). */
+    nameWords: string[]
+    /** Where the ingredient sits in the recipe's list; the last tie-breaker. */
+    order: number
+}
+
+/** An ingredient line, with its parsed item name when the parser found one. */
+export interface HighlightIngredient {
+    line: string
+    name?: string | null
 }
 
 export interface HighlightedSegment {
@@ -103,21 +113,67 @@ function escapeRegExp(s: string): string {
     return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-function extractIngredientKeywords(ingredients: string[]): IngredientKeyword[] {
+function keywordTokens(text: string): string[] {
+    return text
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((t) => t.length > 2 && !STOPWORDS.has(t))
+}
+
+function extractIngredientKeywords(ingredients: HighlightIngredient[]): IngredientKeyword[] {
     const seen = new Set<string>()
     const list: IngredientKeyword[] = []
-    for (const full of ingredients) {
-        const cleaned = full.toLowerCase().replace(/[^a-z0-9\s]/g, ' ')
-        const tokens = cleaned.split(/\s+/).filter((t) => t.length > 2 && !STOPWORDS.has(t))
-        for (const token of tokens) {
-            const key = `${token}|${full}`
+    ingredients.forEach(({ line, name }, order) => {
+        // Keywords come from the parsed name when there is one, so the packaging
+        // and prep words of a line ("package", "instant", "chopped") don't link.
+        const fromName = name ? keywordTokens(name) : []
+        const nameWords = fromName.length > 0 ? fromName : keywordTokens(line)
+        for (const token of nameWords) {
+            const key = `${token}|${line}`
             if (!seen.has(key)) {
                 seen.add(key)
-                list.push({ keyword: token, fullIngredient: full })
+                list.push({ keyword: token, fullIngredient: line, nameWords, order })
             }
         }
-    }
+    })
     return list
+}
+
+/**
+ * How strongly a keyword points at its ingredient, higher first: a neighbouring
+ * step word that's also in the name ("vanilla pudding"), then the keyword being
+ * the name's last word (its head noun: "extract", "mix"), then the share of the
+ * name it makes up. So a bare "vanilla" picks "vanilla extract" over "instant
+ * vanilla pudding mix", whatever order the ingredients are listed in.
+ */
+function strength(k: IngredientKeyword, neighbours: string[]): number[] {
+    const neighbourHit = neighbours.some((w) => w !== k.keyword && k.nameWords.includes(w))
+    const isHead = k.nameWords[k.nameWords.length - 1] === k.keyword
+    return [neighbourHit ? 1 : 0, isHead ? 1 : 0, 1 / k.nameWords.length, -k.order]
+}
+
+function compareStrength(a: number[], b: number[]): number {
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] - a[i]
+    return 0
+}
+
+/** Best match for a phrase: lowest fuzzy score, then the strongest keyword. */
+function pickMatch(
+    fuse: FuzzySearch<IngredientKeyword>,
+    phrase: string,
+    threshold: number,
+    neighbours: string[],
+): FuzzyMatchResult<IngredientKeyword> | undefined {
+    const results = fuse.search(phrase, threshold)
+    if (results.length === 0) return undefined
+    const top = results[0].score
+    const tied = results.filter((r) => r.score === top)
+    return tied.reduce((best, r) =>
+        compareStrength(strength(r.item, neighbours), strength(best.item, neighbours)) < 0
+            ? r
+            : best,
+    )
 }
 
 /**
@@ -125,15 +181,32 @@ function extractIngredientKeywords(ingredients: string[]): IngredientKeyword[] {
  * ingredient spans flagged isHighlighted (and carrying the matched keyword).
  */
 export function highlight(
-    ingredients: string[],
+    ingredients: (string | HighlightIngredient)[],
     instruction: string,
     threshold = 0.4,
 ): HighlightedSegment[] {
-    const keywordMap = extractIngredientKeywords(ingredients)
+    const keywordMap = extractIngredientKeywords(
+        ingredients.map((i) => (typeof i === 'string' ? { line: i } : i)),
+    )
     const fuse = new FuzzySearch(keywordMap, (k) => k.keyword)
 
     // Tokenize, keeping words, punctuation runs, and whitespace runs as tokens.
     const tokens = instruction.match(/\b[\w'-]+\b|[^\w\s]+|\s+/g) ?? []
+
+    /** The words right before and after a phrase, across whitespace only. */
+    const neighbours = (start: number, end: number): string[] => {
+        const out: string[] = []
+        for (const [at, step] of [
+            [start - 1, -1],
+            [end, 1],
+        ] as const) {
+            let j = at
+            while (j >= 0 && j < tokens.length && /^\s+$/.test(tokens[j])) j += step
+            if (j >= 0 && j < tokens.length && WORD_RE.test(tokens[j]))
+                out.push(tokens[j].toLowerCase())
+        }
+        return out
+    }
 
     const result: HighlightedSegment[] = []
     let i = 0
@@ -161,7 +234,8 @@ export function highlight(
             const phrase = phraseTokens.join(' ').toLowerCase()
             if (len === 1 && STOPWORDS.has(phrase)) continue
 
-            const top = fuse.search(phrase, threshold)[0]
+            const end = Math.min(i + len, tokens.length)
+            const top = pickMatch(fuse, phrase, threshold, neighbours(i, end))
             if (!top) continue
 
             const keyword = top.item.keyword
