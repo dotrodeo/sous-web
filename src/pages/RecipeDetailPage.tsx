@@ -34,6 +34,7 @@ import {
     mergeIngredientMentions,
     splitTimeMentions,
     type HighlightedSegment,
+    type HighlightIngredient,
 } from '../lib/instructionHighlighter'
 import { DEFAULT_STEP, SCALE_STEPS, scaleIngredient, scaleServings } from '../lib/scale'
 import { formatDuration, startTimer } from '../lib/timers'
@@ -142,9 +143,13 @@ export function RecipeDetailPage() {
     )
     const lineFor = (ingredientId: number, fallback: string) =>
         scaledLines.get(ingredientId)?.text ?? fallback
-    const ingredientStrings = useMemo<string[]>(
-        () => [...scaledLines.values()].map((l) => l.text),
-        [scaledLines],
+    const highlightIngredients = useMemo<HighlightIngredient[]>(
+        () =>
+            (recipe?.ingredients ?? []).map((i) => ({
+                line: scaledLines.get(i.id)?.text ?? i.sentence,
+                name: i.item,
+            })),
+        [recipe, scaledLines],
     )
     /** Only pantry-backed ingredients can be "used up" → moved to the list. */
     const finishable = useMemo(() => matched.filter((m) => m.pantryItem), [matched])
@@ -154,10 +159,10 @@ export function RecipeDetailPage() {
         () =>
             splitTimeMentions(
                 mergeIngredientMentions(
-                    highlight(ingredientStrings, instructions[stepIndex] ?? ''),
+                    highlight(highlightIngredients, instructions[stepIndex] ?? ''),
                 ),
             ),
-        [ingredientStrings, instructions, stepIndex],
+        [highlightIngredients, instructions, stepIndex],
     )
     const [popover, setPopover] = useState<IngredientPopover | null>(null)
     // Keep the screen on for the whole of cook mode.
