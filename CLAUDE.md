@@ -92,7 +92,7 @@ framework. There are no tests; CI runs format, lint, build and a Docker build.
   across reloads. Its mutationFn is registered by `OfflineSync`
   (`components/OfflineStatus.tsx`), so use `useMutation({ mutationKey:
 PANTRY_PATCH })` for list check-offs. "Clear checked" is one queued change too
-  (`LIST_CLEAR`, soupi 2.17.0+ `POST …/shopping-list/remove`): the whole batch in
+  (`LIST_CLEAR`, soupi 2.18.0+ `POST …/shopping-list/remove`): the whole batch in
   one request, halved on each retry. The pantry reloads once the queue is empty.
   Sign-in (Clerk) needs the network, so a cold start offline shows
   `OfflineStartNotice`. Sign-out and an account change clear the saved copy.
