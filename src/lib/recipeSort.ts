@@ -31,6 +31,10 @@ export function readiness({ have, need }: Pick<SortableRecipe, 'have' | 'need'>)
     return have >= need ? 0 : 1
 }
 
+/** Required ingredients still missing, for the partly stocked (yellow) recipes only; the
+ *  green ones miss none, and the gray ones stay alphabetical. */
+const missing = (r: SortableRecipe) => (readiness(r) === 1 ? r.need - r.have : 0)
+
 const byName = (a: SortableRecipe, b: SortableRecipe) =>
     a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })
 
@@ -48,7 +52,10 @@ export function sortRecipes<T extends SortableRecipe>(rows: T[], sort: RecipeSor
             return sorted.sort((a, b) => madeAt(b) - madeAt(a) || byName(a, b))
         case 'ready':
         default:
-            return sorted.sort((a, b) => readiness(a) - readiness(b) || byName(a, b))
+            // Closest to ready first: green, then yellow by fewest missing, then gray.
+            return sorted.sort(
+                (a, b) => readiness(a) - readiness(b) || missing(a) - missing(b) || byName(a, b),
+            )
     }
 }
 
