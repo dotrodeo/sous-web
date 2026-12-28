@@ -20,15 +20,20 @@ import { useCompleteRecipe, useDeleteRecipe, useRecipe } from '../hooks/useRecip
 import { usePantry, useUpsertPantryItem } from '../hooks/usePantry'
 import {
     ingredientKey,
+    itemToUse,
     matchIngredientsToPantry,
     mentionsOptional,
     normalizeIngredientName,
+    swapGroupsFor,
+    swapsOff,
     type PantryMatchedIngredient,
 } from '../lib/recipeHelper'
 import { IngredientMatchSheet } from '../components/IngredientMatchSheet'
+import { SwapGroupSheet, type SwapGroupDraft } from '../components/SwapGroupSheet'
 import { datedNote } from '../lib/notes'
 import { sourceLink } from '../lib/recipeSource'
 import { useIngredientLinks } from '../hooks/useIngredientLinks'
+import { useSwapGroups } from '../hooks/useSwapGroups'
 import {
     highlight,
     mergeIngredientMentions,
@@ -46,7 +51,8 @@ type IngStatus = 'stock' | 'low' | 'list' | 'add' | 'untracked' | 'unparsed'
 function statusOf(m: PantryMatchedIngredient): IngStatus {
     if (m.untracked) return 'untracked'
     if (m.unparsed) return 'unparsed'
-    const item = m.pantryItem
+    if (m.swap && !m.swap.pantryItem) return 'untracked'
+    const item = itemToUse(m)
     if (item?.isInStock && !item.isLow) return 'stock'
     if (item?.isInShoppingList) return 'list'
     if (item?.isInStock && item.isLow) return 'low'
@@ -75,6 +81,7 @@ const STATUS_LABEL: Record<IngStatus, string> = {
 /** What a row says about its match when it isn't obvious from its own name. */
 function matchNote(m: PantryMatchedIngredient): string | null {
     if (m.untracked) return 'always have'
+    if (m.swap) return `using ${m.swap.name}`
     if (!m.pantryItem) return null
     return normalizeIngredientName(m.pantryItem.name) === ingredientKey(m.ingredient)
         ? null
@@ -94,7 +101,10 @@ export function RecipeDetailPage() {
 
     const [menuOpen, setMenuOpen] = useState(false)
     const [matching, setMatching] = useState<PantryMatchedIngredient | null>(null)
+    /** The swap group open in its editor. */
+    const [editingSwaps, setEditingSwaps] = useState<SwapGroupDraft | null>(null)
     const { data: linkData } = useIngredientLinks()
+    const { data: swapData } = useSwapGroups()
     const [cookOpen, setCookOpen] = useState(false)
     const [stepIndex, setStepIndex] = useState(0)
     const [pendingDelete, setPendingDelete] = useState(false)
@@ -126,8 +136,11 @@ export function RecipeDetailPage() {
 
     const pantryItems = useMemo<PantryItem[]>(() => pantry?.pantryItems ?? [], [pantry])
     const matched = useMemo<PantryMatchedIngredient[]>(
-        () => (recipe ? matchIngredientsToPantry(recipe, pantryItems, linkData ?? []) : []),
-        [recipe, pantryItems, linkData],
+        () =>
+            recipe
+                ? matchIngredientsToPantry(recipe, pantryItems, linkData ?? [], swapData ?? [])
+                : [],
+        [recipe, pantryItems, linkData, swapData],
     )
     const instructions = useMemo<string[]>(() => recipe?.instructions ?? [], [recipe])
     /** Each ingredient's line at the current scale, by ingredient id. */
@@ -152,7 +165,14 @@ export function RecipeDetailPage() {
         [recipe, scaledLines],
     )
     /** Only pantry-backed ingredients can be "used up" → moved to the list. */
-    const finishable = useMemo(() => matched.filter((m) => m.pantryItem), [matched])
+    const finishable = useMemo(
+        () =>
+            matched.flatMap((m) => {
+                const item = itemToUse(m)
+                return item ? [{ m, item }] : []
+            }),
+        [matched],
+    )
 
     const total = instructions.length
     const cookSegments = useMemo(
@@ -250,14 +270,15 @@ export function RecipeDetailPage() {
             return
         }
         if (status === 'stock' || status === 'untracked' || !pantry) return
-        if (m.pantryItem) {
+        const item = itemToUse(m)
+        if (item) {
             // A low item goes on the list but stays in stock (there's still some).
             const toList = status === 'add' || status === 'low'
             upsertItem.mutate({
                 pantryId: pantry.id,
                 patch: {
-                    id: m.pantryItem.id,
-                    name: m.pantryItem.name,
+                    id: item.id,
+                    name: item.name,
                     isInShoppingList: toList,
                     ...(status === 'add' ? { isInStock: false } : {}),
                 },
@@ -275,11 +296,11 @@ export function RecipeDetailPage() {
 
     const logMade = () => {
         const finished = finishable
-            .filter((m) => m.pantryItem && usage[m.pantryItem.id] === 'out')
-            .map((m) => m.pantryItem!.id)
+            .filter(({ item }) => usage[item.id] === 'out')
+            .map(({ item }) => item.id)
         const low = finishable
-            .filter((m) => m.pantryItem && usage[m.pantryItem.id] === 'low')
-            .map((m) => m.pantryItem!.id)
+            .filter(({ item }) => usage[item.id] === 'low')
+            .map(({ item }) => item.id)
         const rating: Rating | undefined =
             verdict === 'up' ? 1 : verdict === 'down' ? -1 : undefined
         const completion: RecipeCompletion = {
@@ -595,7 +616,22 @@ export function RecipeDetailPage() {
                     line={lineFor(matching.ingredient.id, matching.ingredient.sentence)}
                     pantryItems={pantryItems}
                     pantryId={pantry?.id}
+                    recipeId={recipe.id}
+                    swapGroups={swapData && swapGroupsFor(matching, swapData)}
+                    swapsOff={swapsOff(recipe, matching.ingredient)}
+                    onEditSwaps={(draft) => {
+                        setMatching(null)
+                        setEditingSwaps(draft)
+                    }}
                     onClose={() => setMatching(null)}
+                />
+            )}
+
+            {editingSwaps && (
+                <SwapGroupSheet
+                    initial={editingSwaps}
+                    pantryItems={pantryItems}
+                    onClose={() => setEditingSwaps(null)}
                 />
             )}
 
@@ -845,8 +881,8 @@ export function RecipeDetailPage() {
                                 </div>
                                 <div className="finished-list">
                                     <div className="finished-scroll">
-                                        {finishable.map((m) => {
-                                            const pid = m.pantryItem!.id
+                                        {finishable.map(({ m, item }) => {
+                                            const pid = item.id
                                             const state = usage[pid]
                                             return (
                                                 <div
@@ -857,6 +893,11 @@ export function RecipeDetailPage() {
                                                         {lineFor(
                                                             m.ingredient.id,
                                                             m.ingredient.sentence,
+                                                        )}
+                                                        {m.swap && (
+                                                            <span className="ing-match">
+                                                                using {item.name}
+                                                            </span>
                                                         )}
                                                     </span>
                                                     <span className="usage-pills">

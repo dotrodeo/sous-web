@@ -18,6 +18,7 @@ import { PlanPage } from './pages/PlanPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { CategoriesPage } from './pages/CategoriesPage'
 import { IngredientMatchesPage } from './pages/IngredientMatchesPage'
+import { SwapGroupsPage } from './pages/SwapGroupsPage'
 import './ui.css'
 
 /** Rendered only when signed in, so the SSE stream only runs when authenticated. */
@@ -76,6 +77,7 @@ function SignedInApp({ isDemo }: { isDemo: boolean }) {
                         path="/settings/ingredient-matches"
                         element={<IngredientMatchesPage />}
                     />
+                    <Route path="/settings/swaps" element={<SwapGroupsPage />} />
                     <Route path="*" element={<Navigate to="/recipes" replace />} />
                 </Routes>
             </AppShell>

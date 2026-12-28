@@ -66,6 +66,9 @@ export interface Recipe {
     lastMade: string | null
     rating: number
     timesMade: number
+    /** Normalized ingredient names that swap groups don't apply to in this recipe.
+     *  Missing from soupi versions before it existed. */
+    noSwaps?: string[]
 }
 
 /** ItemCategoryModel.swift */
@@ -272,6 +275,24 @@ export interface IngredientLink {
     pantryItem: { id: number; name: string; deletedAt: string | null } | null
     createdAt: string
     updatedAt: string
+}
+
+/** Ingredients the household uses in place of each other (normalized names, in order
+ *  of preference): a recipe that calls for one is ready when another is in stock. */
+export interface SwapGroup {
+    id: number
+    name: string
+    items: string[]
+    householdId: number
+    createdAt: string
+    updatedAt: string
+}
+
+export interface SwapGroupPatch {
+    /** Absent for a new group. */
+    id?: number
+    name: string
+    items: string[]
 }
 
 /** A planned meal that isn't a recipe (#67): a name and the pantry items it needs,

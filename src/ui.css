@@ -4723,3 +4723,63 @@ html[data-keyboard='open'] .meal-sheet-body {
 .demo-settings-note strong {
     color: var(--ink);
 }
+
+/* ── Swaps: the box in the match sheet, and the group editor ── */
+.swap-box {
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--chip);
+    font-size: 15px;
+}
+.swap-box-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+}
+.swap-box-actions button {
+    border: none;
+    background: transparent;
+    padding: 8px 0 2px;
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.swap-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.swap-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding-left: 13px;
+    border-radius: 999px;
+    background: var(--chip);
+    font-size: 15px;
+}
+.swap-item button {
+    display: inline-flex;
+    padding: 10px 11px 10px 6px;
+    border: none;
+    background: transparent;
+    color: var(--ink-60);
+    cursor: pointer;
+}
+.finished-row .ing-match {
+    display: block;
+    font-size: 14px;
+    color: var(--ink-40);
+}
+.swap-suggestions {
+    margin: -12px 0 20px;
+}
+.sheet-card.swap-sheet {
+    max-height: calc(100vh - 24px);
+    max-height: calc(var(--vv-height, 100dvh) - env(safe-area-inset-top, 0px) - 24px);
+    overflow-y: auto;
+}

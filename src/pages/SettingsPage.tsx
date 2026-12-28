@@ -7,6 +7,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import {
     ChevronRightIcon,
     LinkIcon,
+    SwapIcon,
     ListLinesIcon,
     LogoutIcon,
     MoonIcon,
@@ -127,6 +128,20 @@ export function SettingsPage() {
                             <LinkIcon size={22} />
                         </span>
                         <span className="label">ingredient matches</span>
+                        <span className="chev">
+                            <ChevronRightIcon size={20} />
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        className="settings-row"
+                        onClick={() => navigate('/settings/swaps')}
+                    >
+                        <span className="icon">
+                            <SwapIcon size={22} />
+                        </span>
+                        <span className="label">swaps</span>
                         <span className="chev">
                             <ChevronRightIcon size={20} />
                         </span>

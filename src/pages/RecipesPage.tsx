@@ -5,6 +5,7 @@ import { ChevronDownIcon, SearchIcon } from '../components/Icons'
 import { useRecipes } from '../hooks/useRecipes'
 import { usePantry } from '../hooks/usePantry'
 import { useIngredientLinks } from '../hooks/useIngredientLinks'
+import { useSwapGroups } from '../hooks/useSwapGroups'
 import { recipeAvailability } from '../lib/recipeHelper'
 import { searchRecipe, searchWords } from '../lib/recipeSearch'
 import {
@@ -63,10 +64,11 @@ export function RecipesPage() {
     const pantryItems = useMemo<PantryItem[]>(() => pantry?.pantryItems ?? [], [pantry])
     const { data: linkData } = useIngredientLinks()
     const links = useMemo(() => linkData ?? [], [linkData])
+    const { data: swapGroups } = useSwapGroups()
 
     const rows = useMemo<RecipeRow[]>(() => {
         return (recipes ?? []).map((recipe) => {
-            const { have, need } = recipeAvailability(recipe, pantryItems, links)
+            const { have, need } = recipeAvailability(recipe, pantryItems, links, swapGroups)
             const tags = (recipe.tags ?? []).map((t) => t.name)
             return {
                 recipe,
@@ -79,7 +81,7 @@ export function RecipesPage() {
                 tags,
             }
         })
-    }, [recipes, pantryItems, links])
+    }, [recipes, pantryItems, links, swapGroups])
 
     const filterTags = useMemo<string[]>(() => {
         const set = new Set<string>()

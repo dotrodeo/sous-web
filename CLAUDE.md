@@ -51,6 +51,12 @@ framework. There are no tests; CI runs format, lint, build and a Docker build.
   plan". A `noMatch` link means "not in my pantry": only an item with the
   ingredient's own name matches it. Pass the links (`useIngredientLinks`) wherever
   you match or count.
+- Swap groups: ingredients the household uses in place of each other (soupi
+  `/swap-groups`, `hooks/useSwapGroups.ts`, Settings › swaps). When an ingredient
+  isn't in stock, `matchIngredientsToPantry` sets `swap` to the first of its group
+  that is; it counts as available, so pass the groups wherever you pass the links,
+  and use `itemToUse(m)` for the pantry item to shop for or mark used.
+  `Recipe.noSwaps` turns it off for an ingredient of one recipe.
 - Optional ingredients (#60): `Ingredient.optional`. Count availability with
   `recipeAvailability()` (have/need over required ingredients only), never
   `ingredients.length`; `lib/planShopping.ts` skips optional and untracked ones. In
