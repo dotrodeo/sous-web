@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useIsRestoring, useMutationState, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../lib/useApi'
-import { PANTRY_PATCH, clearOfflineCache, registerPantryPatch, useOnline } from '../lib/offline'
+import {
+    PANTRY_PATCH,
+    changeCount,
+    clearOfflineCache,
+    registerListChanges,
+    useOnline,
+    type ListClearVars,
+    type PantryPatchVars,
+} from '../lib/offline'
 import type { User } from '../lib/types'
 import { useSession } from '../hooks/useSession'
 
@@ -17,7 +25,7 @@ export function OfflineSync() {
     const { userId } = useSession()
 
     useEffect(() => {
-        registerPantryPatch(qc, api)
+        registerListChanges(qc, api)
     }, [qc, api])
 
     useEffect(() => {
@@ -38,7 +46,8 @@ export function OfflineBar() {
     const online = useOnline()
     const waiting = useMutationState({
         filters: { mutationKey: PANTRY_PATCH, status: 'pending' },
-    }).length
+        select: (m) => changeCount(m.state.variables as PantryPatchVars | ListClearVars),
+    }).reduce((sum, n) => sum + n, 0)
     if (online && waiting === 0) return null
 
     const changes = `${waiting} change${waiting === 1 ? '' : 's'}`

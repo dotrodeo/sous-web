@@ -39,7 +39,7 @@ export function createApiClient(getToken: GetToken) {
     async function request<T>(
         method: string,
         endpoint: string,
-        opts: { query?: Query; body?: unknown; keepalive?: boolean } = {},
+        opts: { query?: Query; body?: unknown; keepalive?: boolean; timeoutMs?: number } = {},
     ): Promise<T> {
         const token = await getToken()
         if (!token) throw new ApiError(401, 'Not authenticated (no session token)')
@@ -53,6 +53,8 @@ export function createApiClient(getToken: GetToken) {
             body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
             // Lets a request finish even if the page is being hidden or closed.
             keepalive: opts.keepalive,
+            // Gives up on a stalled connection, so the caller can retry.
+            signal: opts.timeoutMs ? AbortSignal.timeout(opts.timeoutMs) : undefined,
         })
 
         if (!res.ok) {

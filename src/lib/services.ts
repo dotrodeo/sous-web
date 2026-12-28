@@ -53,6 +53,13 @@ export const pantryService = {
         pantryId: number,
         items: { itemIds: number[]; names: string[] },
     ) => api.post<{ added: number }>(`/household/${hid}/pantry/${pantryId}/shopping-list`, items),
+    /** Takes several items off the list at once (at most 200). Safe to resend. */
+    removeFromList: (api: ApiClient, hid: number, pantryId: number, itemIds: number[]) =>
+        api.request<{ removed: number }>(
+            'POST',
+            `/household/${hid}/pantry/${pantryId}/shopping-list/remove`,
+            { body: { itemIds }, keepalive: true, timeoutMs: 15_000 },
+        ),
     deleteItem: (api: ApiClient, hid: number, pantryId: number, itemId: number) =>
         api.delete(`/household/${hid}/pantry/${pantryId}/items/${itemId}`),
     categories: (api: ApiClient, hid: number, pantryId: number) =>
