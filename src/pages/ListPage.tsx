@@ -13,7 +13,13 @@ import { SaveButton } from '../components/SaveButton'
 import { CategorySelect } from '../components/SheetControls'
 import { useDeletePantryItem, usePantry, useUpsertPantryItem } from '../hooks/usePantry'
 import { useActiveHousehold } from '../hooks/useUser'
-import { PANTRY_PATCH, useOnline, type PantryPatchVars } from '../lib/offline'
+import {
+    LIST_CLEAR,
+    PANTRY_PATCH,
+    useOnline,
+    type ListClearVars,
+    type PantryPatchVars,
+} from '../lib/offline'
 import { groupByCategory } from '../lib/pantryHelper'
 import type { ItemCategory, PantryItem, PantryItemPatch } from '../lib/types'
 
@@ -44,6 +50,7 @@ export function ListPage() {
     // Quick changes to existing items (check off, put on or take off the list)
     // work offline: they show at once and sync when the connection is back.
     const quickPatch = useMutation<unknown, Error, PantryPatchVars>({ mutationKey: PANTRY_PATCH })
+    const clearList = useMutation<unknown, Error, ListClearVars>({ mutationKey: LIST_CLEAR })
 
     const [mode, setMode] = useState<Mode>('shop')
     const [draft, setDraft] = useState<Draft | null>(null)
@@ -104,9 +111,9 @@ export function ListPage() {
     }
 
     const clearChecked = () => {
-        onList
-            .filter((it) => it.isInStock)
-            .forEach((it) => patchItem(it, { isInShoppingList: false }))
+        const itemIds = onList.filter((it) => it.isInStock).map((it) => it.id)
+        if (!pantry || !household || itemIds.length === 0) return
+        clearList.mutate({ householdId: household.id, pantryId: pantry.id, itemIds })
     }
 
     const openAdd = (name = '') =>

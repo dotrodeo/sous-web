@@ -91,9 +91,11 @@ framework. There are no tests; CI runs format, lint, build and a Docker build.
   paused offline, run one at a time in order, retried on network errors, saved
   across reloads. Its mutationFn is registered by `OfflineSync`
   (`components/OfflineStatus.tsx`), so use `useMutation({ mutationKey:
-PANTRY_PATCH })` for list check-offs. Sign-in (Clerk) needs the network, so a
-  cold start offline shows `OfflineStartNotice`. Sign-out and an account change
-  clear the saved copy.
+PANTRY_PATCH })` for list check-offs. "Clear checked" is one queued change too
+  (`LIST_CLEAR`, soupi 2.17.0+ `POST …/shopping-list/remove`): the whole batch in
+  one request, halved on each retry. The pantry reloads once the queue is empty.
+  Sign-in (Clerk) needs the network, so a cold start offline shows
+  `OfflineStartNotice`. Sign-out and an account change clear the saved copy.
 - Timer alerts (web push, #22): `src/lib/push.ts` subscribes the device (on the
   first timer tap, or the Settings switch) and registers it with soupi;
   `timers.ts` registers each running timer (`PUT /timers/:id`) and cancels it when
