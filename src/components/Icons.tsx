@@ -158,6 +158,13 @@ export const LinkIcon = (p: IconProps) => (
         <path d="M8 12h8" />
     </Svg>
 )
+export const SwapIcon = (p: IconProps) => (
+    <Svg {...p}>
+        <path d="M4 8h16l-4-4" />
+        <path d="M20 16H4l4 4" />
+    </Svg>
+)
+
 export const AlertCircleIcon = (p: IconProps) => (
     <Svg {...p}>
         <circle cx="12" cy="12" r="10" />

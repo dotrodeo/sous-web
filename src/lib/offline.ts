@@ -36,6 +36,7 @@ const PERSISTED = new Set([
     'plan',
     'meals',
     'ingredientLinks',
+    'swapGroups',
 ])
 
 export const persister = createSyncStoragePersister({

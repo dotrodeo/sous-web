@@ -2,22 +2,37 @@ import { useMemo, useState } from 'react'
 import { BottomSheet } from './BottomSheet'
 import { CheckIcon, SearchIcon } from './Icons'
 import { useRemoveIngredientLink, useSetIngredientLink } from '../hooks/useIngredientLinks'
+import { useSetRecipeSwap } from '../hooks/useSwapGroups'
 import { useUpsertPantryItem } from '../hooks/usePantry'
 import { sameName } from '../lib/ingredientMatch'
 import { ingredientKey, type PantryMatchedIngredient } from '../lib/recipeHelper'
-import type { PantryItem } from '../lib/types'
+import type { PantryItem, SwapGroup } from '../lib/types'
+import type { SwapGroupDraft } from './SwapGroupSheet'
+
+/** The other ingredients of the groups, shortened to a few. */
+function swapNames(groups: SwapGroup[], name: string): string {
+    const others = [...new Set(groups.flatMap((g) => g.items))].filter((i) => !sameName(i, name))
+    return others.length > 3
+        ? `${others.slice(0, 3).join(', ')} and ${others.length - 3} more`
+        : others.join(', ')
+}
 
 /**
  * Fix how one ingredient matches the pantry (#39): pick the right pantry item, add
  * it to the pantry, say it's not in the pantry, or "always have, don't track".
  * Saved for the household by ingredient name, so it applies to every recipe with
- * that ingredient.
+ * that ingredient. Swaps (something else to use when it's not in stock) are set
+ * from here too: they're a separate choice, and can be off for this recipe.
  */
 export function IngredientMatchSheet({
     match,
     line,
     pantryItems,
     pantryId,
+    recipeId,
+    swapGroups,
+    swapsOff,
+    onEditSwaps,
     onClose,
 }: {
     match: PantryMatchedIngredient
@@ -26,17 +41,25 @@ export function IngredientMatchSheet({
     pantryItems: PantryItem[]
     /** The household's pantry, for adding the ingredient to it. */
     pantryId: number | undefined
+    recipeId: number
+    /** The swap groups this ingredient is in; undefined while they aren't loaded. */
+    swapGroups: SwapGroup[] | undefined
+    /** This recipe turned swaps off for this ingredient. */
+    swapsOff: boolean
+    /** Open a swap group's editor in place of this sheet. */
+    onEditSwaps: (draft: SwapGroupDraft) => void
     onClose: () => void
 }) {
     const setLink = useSetIngredientLink()
     const removeLink = useRemoveIngredientLink()
     const addItem = useUpsertPantryItem()
+    const setSwap = useSetRecipeSwap()
     const [query, setQuery] = useState('')
     const key = ingredientKey(match.ingredient)
     const name = match.ingredient.item?.trim()
     const noMatch = match.link?.noMatch ?? false
-    const busy = setLink.isPending || removeLink.isPending || addItem.isPending
-    const failed = setLink.isError || removeLink.isError || addItem.isError
+    const busy = setLink.isPending || removeLink.isPending || addItem.isPending || setSwap.isPending
+    const failed = setLink.isError || removeLink.isError || addItem.isError || setSwap.isError
     /** Offer to add the ingredient only when the pantry has nothing by its name. */
     const canAdd =
         name != null && pantryId != null && !pantryItems.some((p) => sameName(name, p.name))
@@ -79,7 +102,58 @@ export function IngredientMatchSheet({
                 <br />
                 matched to: {current}
             </div>
-            <p className="match-note">your choice applies to every recipe with “{key}”.</p>
+            {name && swapGroups && !match.untracked && (
+                <div className="swap-box">
+                    <div>
+                        {match.swap ? (
+                            <>
+                                using <strong>{match.swap.name}</strong> instead
+                            </>
+                        ) : swapsOff ? (
+                            'swaps are off in this recipe'
+                        ) : swapGroups.length > 0 ? (
+                            <>
+                                swaps with <strong>{swapNames(swapGroups, name)}</strong>
+                            </>
+                        ) : (
+                            'does something else work just as well?'
+                        )}
+                    </div>
+                    <div className="swap-box-actions">
+                        {(match.swap || swapsOff) && (
+                            <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                    setSwap.mutate(
+                                        { recipeId, name: key, allowed: swapsOff },
+                                        { onSuccess: onClose },
+                                    )
+                                }
+                            >
+                                {swapsOff ? 'allow swaps here' : 'not in this recipe'}
+                            </button>
+                        )}
+                        {swapGroups.length === 0 ? (
+                            <button
+                                type="button"
+                                onClick={() => onEditSwaps({ name: '', items: [key] })}
+                            >
+                                add a swap
+                            </button>
+                        ) : (
+                            swapGroups.map((g) => (
+                                <button key={g.id} type="button" onClick={() => onEditSwaps(g)}>
+                                    edit {g.name}
+                                </button>
+                            ))
+                        )}
+                    </div>
+                </div>
+            )}
+            <p className="match-note">
+                the pantry item you pick applies to every recipe with “{key}”.
+            </p>
 
             <div className="search-bar match-search">
                 <SearchIcon size={20} />

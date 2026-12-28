@@ -35,8 +35,9 @@ export function useHouseholdEvents() {
                     break
                 case 'pantry_update':
                     qc.invalidateQueries({ queryKey: ['pantry', householdId] })
-                    // Ingredient links (#39) change with pantry_update too.
+                    // Ingredient links (#39) and swap groups change with pantry_update too.
                     qc.invalidateQueries({ queryKey: ['ingredientLinks', householdId] })
+                    qc.invalidateQueries({ queryKey: ['swapGroups', householdId] })
                     break
                 case 'category_update':
                     qc.invalidateQueries({ queryKey: ['pantry', householdId] })

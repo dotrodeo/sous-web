@@ -32,6 +32,7 @@ import { usePantry } from '../hooks/usePantry'
 import { SaveButton } from '../components/SaveButton'
 import { buildPlanShopping } from '../lib/planShopping'
 import { useIngredientLinks } from '../hooks/useIngredientLinks'
+import { useSwapGroups } from '../hooks/useSwapGroups'
 import { recipeAvailability } from '../lib/recipeHelper'
 import type { ItemCategory, Meal, MealIdea, PantryItem, PlanDay, Recipe } from '../lib/types'
 
@@ -112,6 +113,7 @@ export function PlanPage() {
     )
     const { data: linkData } = useIngredientLinks()
     const links = useMemo(() => linkData ?? [], [linkData])
+    const { data: swapGroups } = useSwapGroups()
     const recipeById = useMemo(() => {
         const m = new Map<number, Recipe>()
         ;(recipes ?? []).forEach((r) => m.set(r.id, r))
@@ -136,8 +138,8 @@ export function PlanPage() {
     const anyTimeDay = useMemo(() => futureDays.find((d) => d.date == null), [futureDays])
 
     const shopping = useMemo(
-        () => buildPlanShopping(futureDays, recipeById, pantryItems, links),
-        [futureDays, recipeById, pantryItems, links],
+        () => buildPlanShopping(futureDays, recipeById, pantryItems, links, swapGroups),
+        [futureDays, recipeById, pantryItems, links, swapGroups],
     )
     const missingCount = shopping.rows.filter((r) => r.status === 'missing').length
 
@@ -172,7 +174,7 @@ export function PlanPage() {
 
     const dotColor = (recipe: Recipe) => {
         const full = recipeById.get(recipe.id) ?? recipe
-        const { have, need } = recipeAvailability(full, pantryItems, links)
+        const { have, need } = recipeAvailability(full, pantryItems, links, swapGroups)
         return statusColor(have, need)
     }
 

@@ -1,8 +1,8 @@
 // "Shop for the plan": what the upcoming meal plan's recipes and meals need that the pantry
 // doesn't have, merged across recipes.
 import { mealItemPantry } from './meals'
-import { matchIngredientsToPantry } from './recipeHelper'
-import type { IngredientLink, Meal, PantryItem, PlanDay, Recipe } from './types'
+import { itemToUse, matchIngredientsToPantry } from './recipeHelper'
+import type { IngredientLink, Meal, PantryItem, PlanDay, Recipe, SwapGroup } from './types'
 
 export type PlanShoppingStatus =
     /** Out of stock, or not in the pantry at all: added by default. */
@@ -36,6 +36,7 @@ export function buildPlanShopping(
     recipeById: Map<number, Recipe>,
     pantryItems: PantryItem[],
     links: IngredientLink[] = [],
+    swapGroups: SwapGroup[] = [],
 ): { rows: PlanShoppingRow[]; recipeCount: number } {
     // A recipe planned on two days is shopped for once.
     const recipes = new Map<number, Recipe>()
@@ -57,11 +58,12 @@ export function buildPlanShopping(
     }
 
     for (const recipe of recipes.values()) {
-        for (const m of matchIngredientsToPantry(recipe, pantryItems, links)) {
+        for (const m of matchIngredientsToPantry(recipe, pantryItems, links, swapGroups)) {
             if (m.untracked) continue // "always have, don't track"
             if (m.unparsed) continue // no item to shop for, only the raw line (#46)
             if (m.ingredient.optional) continue // optional: added from the recipe page if wanted
-            addRow(m.pantryItem, m.ingredient.item ?? m.ingredient.sentence, recipe.name)
+            if (m.swap && !m.swap.pantryItem) continue // swapped for something always there
+            addRow(itemToUse(m), m.ingredient.item ?? m.ingredient.sentence, recipe.name)
         }
     }
 

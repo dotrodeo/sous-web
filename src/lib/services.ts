@@ -7,6 +7,8 @@ import type { ApiClient } from './api'
 import type {
     Household,
     IngredientLink,
+    SwapGroup,
+    SwapGroupPatch,
     ItemCategory,
     ItemCategoryPatch,
     Meal,
@@ -91,6 +93,22 @@ export const ingredientLinkService = {
     ) => api.put<IngredientLink>(`/household/${hid}/ingredient-links`, body),
     remove: (api: ApiClient, hid: number, id: number) =>
         api.delete(`/household/${hid}/ingredient-links/${id}`),
+}
+
+/** Swap groups (soupi 2.20.0+): ingredients to use in place of each other. */
+export const swapGroupService = {
+    list: (api: ApiClient, hid: number) => api.get<SwapGroup[]>(`/household/${hid}/swap-groups`),
+    upsert: (api: ApiClient, hid: number, patch: SwapGroupPatch) =>
+        api.post<SwapGroup>(`/household/${hid}/swap-groups`, patch),
+    remove: (api: ApiClient, hid: number, id: number) =>
+        api.delete(`/household/${hid}/swap-groups/${id}`),
+    /** Turns swaps for one ingredient of a recipe off, or back on. */
+    setForRecipe: (
+        api: ApiClient,
+        hid: number,
+        recipeId: number,
+        body: { name: string; allowed: boolean },
+    ) => api.put<{ noSwaps: string[] }>(`/household/${hid}/recipes/${recipeId}/swaps`, body),
 }
 
 /** PlanService.swift */
