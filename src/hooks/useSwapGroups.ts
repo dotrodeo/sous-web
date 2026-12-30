@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../lib/useApi'
-import { swapGroupService } from '../lib/services'
-import type { SwapGroupPatch } from '../lib/types'
+import { swapGroupService } from '@shared/services'
+import type { SwapGroupPatch } from '@shared/types'
 import { useActiveHousehold } from './useUser'
 
 /** GET /household/{id}/swap-groups — ingredients used in place of each other. */

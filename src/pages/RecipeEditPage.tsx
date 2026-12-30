@@ -12,9 +12,9 @@ import {
 } from '../components/Icons'
 import { SortableList, SortableRow } from '../components/Sortable'
 import { useImportRecipe, useRecipe, useRecipeTags, useUpsertRecipe } from '../hooks/useRecipes'
-import { hasTag, isNewTag, normalizeTag, resolveTag, suggestTags } from '../lib/tags'
-import { mentionsOptional } from '../lib/recipeHelper'
-import type { RecipePatch } from '../lib/types'
+import { hasTag, isNewTag, normalizeTag, resolveTag, suggestTags } from '@shared/tags'
+import { mentionsOptional } from '@shared/recipeHelper'
+import type { RecipePatch } from '@shared/types'
 
 interface Row {
     id: string

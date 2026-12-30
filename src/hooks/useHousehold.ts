@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../lib/useApi'
-import { householdService } from '../lib/services'
+import { householdService } from '@shared/services'
 import { useActiveHousehold } from './useUser'
 
 /** POST /household/{id}/join — HouseholdService.joinHousehold(). */

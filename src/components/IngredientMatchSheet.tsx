@@ -4,9 +4,9 @@ import { CheckIcon, SearchIcon } from './Icons'
 import { useRemoveIngredientLink, useSetIngredientLink } from '../hooks/useIngredientLinks'
 import { useSetRecipeSwap } from '../hooks/useSwapGroups'
 import { useUpsertPantryItem } from '../hooks/usePantry'
-import { sameName } from '../lib/ingredientMatch'
-import { ingredientKey, type PantryMatchedIngredient } from '../lib/recipeHelper'
-import type { PantryItem, SwapGroup } from '../lib/types'
+import { sameName } from '@shared/ingredientMatch'
+import { ingredientKey, type PantryMatchedIngredient } from '@shared/recipeHelper'
+import type { PantryItem, SwapGroup } from '@shared/types'
 import type { SwapGroupDraft } from './SwapGroupSheet'
 
 /** The other ingredients of the groups, shortened to a few. */

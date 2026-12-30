@@ -7,7 +7,8 @@ import eslintConfigPrettier from 'eslint-config-prettier'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-    globalIgnores(['dist']),
+    // native/ has its own lint setup.
+    globalIgnores(['dist', 'native']),
     {
         files: ['**/*.{ts,tsx}'],
         extends: [

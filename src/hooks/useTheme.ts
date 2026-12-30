@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../lib/useApi'
 import { applyTheme, normalizeTheme, type ThemePreference } from '../lib/theme'
-import type { User } from '../lib/types'
+import type { User } from '@shared/types'
 import { useUser } from './useUser'
 
 /** The signed-in user's theme preference, kept applied to the page. */

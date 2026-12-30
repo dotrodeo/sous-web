@@ -13,15 +13,10 @@ import { SaveButton } from '../components/SaveButton'
 import { CategorySelect } from '../components/SheetControls'
 import { useDeletePantryItem, usePantry, useUpsertPantryItem } from '../hooks/usePantry'
 import { useActiveHousehold } from '../hooks/useUser'
-import {
-    LIST_CLEAR,
-    PANTRY_PATCH,
-    useOnline,
-    type ListClearVars,
-    type PantryPatchVars,
-} from '../lib/offline'
-import { groupByCategory } from '../lib/pantryHelper'
-import type { ItemCategory, PantryItem, PantryItemPatch } from '../lib/types'
+import { useOnline } from '../lib/offline'
+import { LIST_CLEAR, PANTRY_PATCH, type ListClearVars, type PantryPatchVars } from '@shared/offline'
+import { groupByCategory } from '@shared/pantryHelper'
+import type { ItemCategory, PantryItem, PantryItemPatch } from '@shared/types'
 
 type Mode = 'shop' | 'edit'
 

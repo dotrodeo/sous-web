@@ -17,7 +17,7 @@ import {
     useUpsertCategory,
     useUpdateCategorySortOrder,
 } from '../hooks/usePantry'
-import type { ItemCategory, ItemCategoryPatch } from '../lib/types'
+import type { ItemCategory, ItemCategoryPatch } from '@shared/types'
 
 const EMOJIS = [
     '🥦',

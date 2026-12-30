@@ -27,11 +27,11 @@ import {
     swapGroupsFor,
     swapsOff,
     type PantryMatchedIngredient,
-} from '../lib/recipeHelper'
+} from '@shared/recipeHelper'
 import { IngredientMatchSheet } from '../components/IngredientMatchSheet'
 import { SwapGroupSheet, type SwapGroupDraft } from '../components/SwapGroupSheet'
-import { datedNote } from '../lib/notes'
-import { sourceLink } from '../lib/recipeSource'
+import { datedNote } from '@shared/notes'
+import { sourceLink } from '@shared/recipeSource'
 import { useIngredientLinks } from '../hooks/useIngredientLinks'
 import { useSwapGroups } from '../hooks/useSwapGroups'
 import {
@@ -40,11 +40,11 @@ import {
     splitTimeMentions,
     type HighlightedSegment,
     type HighlightIngredient,
-} from '../lib/instructionHighlighter'
-import { DEFAULT_STEP, SCALE_STEPS, scaleIngredient, scaleServings } from '../lib/scale'
+} from '@shared/instructionHighlighter'
+import { DEFAULT_STEP, SCALE_STEPS, scaleIngredient, scaleServings } from '@shared/scale'
 import { formatDuration, startTimer } from '../lib/timers'
 import { useWakeLock } from '../hooks/useWakeLock'
-import type { PantryItem, Rating, RecipeCompletion } from '../lib/types'
+import type { PantryItem, Rating, RecipeCompletion } from '@shared/types'
 
 type IngStatus = 'stock' | 'low' | 'list' | 'add' | 'untracked' | 'unparsed'
 

@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../lib/useApi'
-import { recipeService } from '../lib/services'
+import { recipeService } from '@shared/services'
 import { useActiveHousehold } from './useUser'
-import type { RecipeCompletion, RecipePatch } from '../lib/types'
+import type { RecipeCompletion, RecipePatch } from '@shared/types'
 
 /** GET /household/{id}/recipes — RecipeService.fetchRecipes(). */
 export function useRecipes() {

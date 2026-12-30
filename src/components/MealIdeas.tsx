@@ -3,8 +3,8 @@ import { AiWorking } from './AiWorking'
 import { CheckIcon, PlusIcon, ShoppingCartIcon, ThumbDownIcon } from './Icons'
 import { useDismissMealIdea, useSuggestMeals } from '../hooks/useMealIdeas'
 import { useAddToShoppingList } from '../hooks/usePantry'
-import { ApiError } from '../lib/api'
-import type { MealIdea } from '../lib/types'
+import { ApiError } from '@shared/api'
+import type { MealIdea } from '@shared/types'
 
 /** Why ideas didn't come, in the app's words. */
 function ideasError(err: unknown): string {

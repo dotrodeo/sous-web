@@ -12,8 +12,8 @@ import { BottomSheet } from '../components/BottomSheet'
 import { SaveButton } from '../components/SaveButton'
 import { CategorySelect, Switch } from '../components/SheetControls'
 import { useDeletePantryItem, usePantry, useUpsertPantryItem } from '../hooks/usePantry'
-import { groupByCategory, inPantry, isExpiringSoon } from '../lib/pantryHelper'
-import type { ItemCategory, PantryItem, PantryItemPatch } from '../lib/types'
+import { groupByCategory, inPantry, isExpiringSoon } from '@shared/pantryHelper'
+import type { ItemCategory, PantryItem, PantryItemPatch } from '@shared/types'
 
 type Stock = 'in' | 'low' | 'out'
 

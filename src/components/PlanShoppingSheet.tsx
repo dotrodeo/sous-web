@@ -3,7 +3,7 @@ import { BottomSheet } from './BottomSheet'
 import { CheckIcon } from './Icons'
 import { SaveButton } from './SaveButton'
 import { useAddToShoppingList } from '../hooks/usePantry'
-import type { PlanShoppingRow, PlanShoppingStatus } from '../lib/planShopping'
+import type { PlanShoppingRow, PlanShoppingStatus } from '@shared/planShopping'
 
 const SECTION: Record<PlanShoppingStatus, string> = {
     missing: 'missing',

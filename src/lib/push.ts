@@ -2,7 +2,7 @@
 // about its running timers; soupi pushes an alert when one ends, so it arrives
 // even when Sous is closed. On iPhone and iPad that works only in the app added to
 // the Home Screen.
-import type { ApiClient } from './api'
+import type { ApiClient } from '@shared/api'
 
 export type AlertsState =
     /** Subscribed: timers on this device alert when Sous is closed. */

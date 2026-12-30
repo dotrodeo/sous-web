@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronDownIcon } from './Icons'
-import type { ItemCategory } from '../lib/types'
+import type { ItemCategory } from '@shared/types'
 
 /** iOS-style toggle used across the pantry/list add-edit sheets. */
 export function Switch({

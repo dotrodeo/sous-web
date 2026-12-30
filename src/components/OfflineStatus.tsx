@@ -4,13 +4,12 @@ import { useApi } from '../lib/useApi'
 import {
     PANTRY_PATCH,
     changeCount,
-    clearOfflineCache,
     registerListChanges,
-    useOnline,
     type ListClearVars,
     type PantryPatchVars,
-} from '../lib/offline'
-import type { User } from '../lib/types'
+} from '@shared/offline'
+import { clearOfflineCache, useOnline } from '../lib/offline'
+import type { User } from '@shared/types'
 import { useSession } from '../hooks/useSession'
 
 /**

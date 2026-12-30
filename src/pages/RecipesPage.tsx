@@ -6,8 +6,8 @@ import { useRecipes } from '../hooks/useRecipes'
 import { usePantry } from '../hooks/usePantry'
 import { useIngredientLinks } from '../hooks/useIngredientLinks'
 import { useSwapGroups } from '../hooks/useSwapGroups'
-import { recipeAvailability } from '../lib/recipeHelper'
-import { searchRecipe, searchWords } from '../lib/recipeSearch'
+import { recipeAvailability } from '@shared/recipeHelper'
+import { searchRecipe, searchWords } from '@shared/recipeSearch'
 import {
     DEFAULT_RECIPE_SORT,
     RECIPE_SORTS,
@@ -16,8 +16,8 @@ import {
     readiness,
     sortRecipes,
     type RecipeSort,
-} from '../lib/recipeSort'
-import type { PantryItem, Recipe } from '../lib/types'
+} from '@shared/recipeSort'
+import type { PantryItem, Recipe } from '@shared/types'
 
 interface RecipeRow {
     recipe: Recipe

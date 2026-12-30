@@ -3,9 +3,9 @@ import { BottomSheet } from './BottomSheet'
 import { PlusIcon, TrashIcon, XIcon } from './Icons'
 import { SaveButton } from './SaveButton'
 import { useDeleteSwapGroup, useUpsertSwapGroup } from '../hooks/useSwapGroups'
-import { sameName } from '../lib/ingredientMatch'
-import { normalizeIngredientName } from '../lib/recipeHelper'
-import type { PantryItem, SwapGroupPatch } from '../lib/types'
+import { sameName } from '@shared/ingredientMatch'
+import { normalizeIngredientName } from '@shared/recipeHelper'
+import type { PantryItem, SwapGroupPatch } from '@shared/types'
 
 /** A group to edit, or a new one (no id) with what's known so far. */
 export type SwapGroupDraft = SwapGroupPatch

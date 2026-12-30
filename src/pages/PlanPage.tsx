@@ -27,14 +27,14 @@ import {
     useUpsertMeal,
 } from '../hooks/useMeals'
 import { useAiEnabled } from '../hooks/useMealIdeas'
-import { mealAvailability, mealSuggestions, plannedMealIds } from '../lib/meals'
+import { mealAvailability, mealSuggestions, plannedMealIds } from '@shared/meals'
 import { usePantry } from '../hooks/usePantry'
 import { SaveButton } from '../components/SaveButton'
-import { buildPlanShopping } from '../lib/planShopping'
+import { buildPlanShopping } from '@shared/planShopping'
 import { useIngredientLinks } from '../hooks/useIngredientLinks'
 import { useSwapGroups } from '../hooks/useSwapGroups'
-import { recipeAvailability } from '../lib/recipeHelper'
-import type { ItemCategory, Meal, MealIdea, PantryItem, PlanDay, Recipe } from '../lib/types'
+import { recipeAvailability } from '@shared/recipeHelper'
+import type { ItemCategory, Meal, MealIdea, PantryItem, PlanDay, Recipe } from '@shared/types'
 
 // ── Date helpers (plan dates are full ISO8601; we group/label by day key) ──
 const dayKey = (date: string | null): string | null => (date ? date.slice(0, 10) : null)
