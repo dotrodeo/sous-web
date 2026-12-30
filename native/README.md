@@ -1,0 +1,50 @@
+# Soupson
+
+The iPhone and Android app for Sous, built with Expo (SDK 58) and TypeScript. It uses
+the same accounts, households and soupi server as the web app, and shares its logic
+through [`../shared`](../shared).
+
+So far: sign in, and a live shopping list that opens and works without a connection.
+
+## Run it on an iPhone
+
+You need a Mac with Xcode, signed in to an Apple developer account (Xcode > Settings >
+Accounts), and an iPhone connected by cable with Developer Mode on.
+
+1. In the Clerk dashboard for the environment you're using, turn on **Native API**
+   (Configure > Native applications).
+2. `cp .env.example .env.local` and fill in the Clerk publishable key: the same one as
+   the web app's for that environment.
+3. `npm install`
+4. `npm run ios:release`, then pick the iPhone. The first time, Xcode may ask for a
+   signing team: open `ios/Soupson.xcworkspace`, choose it under Signing &
+   Capabilities, and run the command again.
+
+`npm run ios` installs a development build that reloads as you edit, but it loads its
+code from the Mac. Use the release build to try it with no signal.
+
+## Checks
+
+```bash
+npm run typecheck
+npm test
+npx expo export --platform ios --output-dir /tmp/soupson # the bundle builds
+```
+
+Formatting and lint run from the repository root.
+
+## How it works
+
+- `src/lib/session.ts`: who is signed in. The app remembers the last user, so it opens
+  with their saved data before Clerk has loaded, and only believes "signed out" while
+  online.
+- `src/lib/client.ts`: the API client and query cache. `getToken` throws a retryable
+  error when there's no usable token, never a 401: a 401 would drop queued changes.
+- `src/lib/savedCopy.ts`: the household's data and unsent changes, saved on the phone
+  for 30 days and cleared on sign-out. A change that was being sent when the app closed
+  is sent again.
+- `src/lib/events.ts`: live updates over a streaming fetch, while the app is on screen.
+- `src/lib/device.ts`: tells TanStack Query about the connection and foreground.
+
+`ios/` and `android/` are generated (`npx expo prebuild`) and not committed: change
+`app.json` instead. Stay on an Expo version that `@clerk/expo` supports.

@@ -52,7 +52,7 @@ export interface ListClearVars {
 }
 
 /** How many items a queued list change covers. */
-export function changeCount(vars: PantryPatchVars | ListClearVars | undefined) {
+export function changeCount(vars: ListChange | undefined) {
     return vars && 'itemIds' in vars ? vars.itemIds.length : 1
 }
 
@@ -80,17 +80,50 @@ async function clearFromList(api: ApiClient, vars: ListClearVars) {
     }
 }
 
-/** Changes the household's cached pantry items at once, ahead of the server. */
-async function patchCachedItems(
-    queryClient: QueryClient,
-    householdId: number,
-    change: (item: PantryItem) => PantryItem,
-) {
-    const key = ['pantry', householdId]
+type ListChange = PantryPatchVars | ListClearVars
+
+/** What a list change does to an item. */
+function applyChange(change: ListChange, item: PantryItem): PantryItem {
+    if ('itemIds' in change) {
+        return change.itemIds.includes(item.id) ? { ...item, isInShoppingList: false } : item
+    }
+    return item.id === change.patch.id ? { ...item, ...change.patch } : item
+}
+
+/** Shows a list change at once, online or not, ahead of the server. */
+async function showChange(queryClient: QueryClient, change: ListChange) {
+    const key = ['pantry', change.householdId]
     await queryClient.cancelQueries({ queryKey: key })
     queryClient.setQueryData<Pantry>(key, (old) =>
-        old ? { ...old, pantryItems: (old.pantryItems ?? []).map(change) } : old,
+        old
+            ? { ...old, pantryItems: (old.pantryItems ?? []).map((it) => applyChange(change, it)) }
+            : old,
     )
+}
+
+/** Changes the server has answered, whose mutation TanStack still counts as pending
+ *  while the pantry reloads. */
+const answered = new WeakSet<object>()
+
+/** A pantry fresh from the server, with the changes still on their way to it on top,
+ *  so a reload while they're queued doesn't undo them on screen. */
+export function withPendingChanges(
+    queryClient: QueryClient,
+    householdId: number,
+    pantry: Pantry,
+): Pantry {
+    const changes = queryClient
+        .getMutationCache()
+        .findAll({ mutationKey: PANTRY_PATCH, status: 'pending' })
+        .map((m) => m.state.variables as ListChange)
+        .filter((c) => c.householdId === householdId && !answered.has(c))
+    if (changes.length === 0) return pantry
+    return {
+        ...pantry,
+        pantryItems: (pantry.pantryItems ?? []).map((item) =>
+            changes.reduce((it, change) => applyChange(change, it), item),
+        ),
+    }
 }
 
 /** Registers how queued list changes run; call once signed in (needs the API). */
@@ -98,18 +131,16 @@ export function registerListChanges(queryClient: QueryClient, api: ApiClient) {
     queryClient.setMutationDefaults(PANTRY_PATCH, {
         mutationFn: ({ householdId, pantryId, patch }: PantryPatchVars) =>
             pantryService.upsertItem(api, householdId, pantryId, patch),
-        // Show the change at once, online or not.
-        onMutate: ({ householdId, patch }: PantryPatchVars) =>
-            patchCachedItems(queryClient, householdId, (it) =>
-                it.id === patch.id ? { ...it, ...patch } : it,
-            ),
+        onMutate: (change: PantryPatchVars) => showChange(queryClient, change),
         // Once the last queued change has reached the server (or been refused), reload
         // the truth. Not after each one: the next would wait for it, and it would
         // briefly undo the changes still queued.
-        onSettled: (_data, _error, { householdId }: PantryPatchVars) =>
-            queryClient.isMutating({ mutationKey: PANTRY_PATCH }) === 1
-                ? queryClient.invalidateQueries({ queryKey: ['pantry', householdId] })
-                : undefined,
+        onSettled: (_data, _error, change: PantryPatchVars) => {
+            answered.add(change)
+            return queryClient.isMutating({ mutationKey: PANTRY_PATCH }) === 1
+                ? queryClient.invalidateQueries({ queryKey: ['pantry', change.householdId] })
+                : undefined
+        },
         // Offline, TanStack pauses the mutation instead. Online but flaky (a store
         // with one bar): keep retrying network failures; never retry a 4xx.
         retry: (count: number, error: unknown) => !isClientError(error) && count < 20,
@@ -117,14 +148,8 @@ export function registerListChanges(queryClient: QueryClient, api: ApiClient) {
         // One at a time, in the order they were made: last write wins.
         scope: { id: 'pantry-item-patch' },
     })
-    // Registered second: these override the defaults above, and the rest carries over.
+    // Registered second: this overrides the function above, and the rest carries over.
     queryClient.setMutationDefaults(LIST_CLEAR, {
         mutationFn: (vars: ListClearVars) => clearFromList(api, vars),
-        onMutate: ({ householdId, itemIds }: ListClearVars) => {
-            const ids = new Set(itemIds)
-            return patchCachedItems(queryClient, householdId, (it) =>
-                ids.has(it.id) ? { ...it, isInShoppingList: false } : it,
-            )
-        },
     })
 }

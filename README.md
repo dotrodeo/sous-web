@@ -198,6 +198,7 @@ Open apps pick up a new build on their next load.
 | `npm run build`   | Type-check and build to `dist/`    |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint`    | ESLint                             |
+| `npm test`        | Tests for `shared/` (Vitest)       |
 | `npm run format`  | Prettier                           |
 
 Stack: Vite, React 19, TypeScript, TanStack Query, React Router, Clerk, and
@@ -207,7 +208,9 @@ vite-plugin-pwa, with plain CSS.
 src/pages/        One component per screen
 src/components/   App shell, bottom sheets, icons, QR scanner
 src/hooks/        Data queries and mutations, live-update listener
-src/lib/          API client, endpoint functions, types, helpers
+src/lib/          Browser-only code: offline storage, timers, push, themes
+shared/           Code both apps use: API client, endpoints, types, matching, planning
+native/           Soupson, the iPhone and Android app (see native/README.md)
 src/index.css     Design tokens (colors, font)
 src/ui.css        Layout and shared components
 public/push-sw.js Timer alert push handling, imported into the generated service worker
@@ -218,7 +221,7 @@ Timers live in `src/lib/timers.ts` (saved in `localStorage`), and timer alerts
 
 Data is fetched and cached with TanStack Query, keyed by household. When a live
 update arrives, `src/hooks/useHouseholdEvents.ts` refreshes the matching queries.
-API types in `src/lib/types.ts` mirror soupi's data model: when you add a field,
+API types in `shared/types.ts` mirror soupi's data model: when you add a field,
 add it to both.
 
 ## License

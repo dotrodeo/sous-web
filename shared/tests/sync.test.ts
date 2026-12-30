@@ -1,4 +1,4 @@
-import { MutationObserver, QueryClient, onlineManager } from '@tanstack/react-query'
+import { MutationObserver, QueryClient, QueryObserver, onlineManager } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, createApiClient, type ApiClient } from '../api'
 import { staleQueryKeys, type SSEEvent } from '../householdEvents'
@@ -7,6 +7,7 @@ import {
     PANTRY_PATCH,
     keepOffline,
     registerListChanges,
+    withPendingChanges,
     type PantryPatchVars,
 } from '../offline'
 import type { Pantry, User } from '../types'
@@ -140,6 +141,25 @@ describe('queued list changes', () => {
         expect(cached().map((i) => i.isInShoppingList)).toEqual([true, false])
         expect(request).toHaveBeenCalledTimes(1)
         expect(request.mock.calls[0][2].body).toEqual({ itemIds: [2] })
+    })
+
+    it('keeps queued changes on top of a reloaded pantry, until they are answered', async () => {
+        const fresh = { id: 3, pantryItems: [milk, eggs] } as Pantry
+        const inStock = () => withPendingChanges(qc, 7, fresh).pantryItems!.map((i) => i.isInStock)
+        onlineManager.setOnline(false)
+        const sent = mutate(PANTRY_PATCH, check(1, true))
+        await vi.waitFor(() => expect(inStock()).toEqual([true, true]))
+        expect(withPendingChanges(qc, 8, fresh)).toBe(fresh)
+
+        // Refused: the reload that follows shows the truth.
+        post.mockRejectedValue(new ApiError(400, 'bad'))
+        const reload = new QueryObserver(qc, { queryKey: ['pantry', 7], queryFn: inStock })
+        const stop = reload.subscribe(() => {})
+        onlineManager.setOnline(true)
+        await qc.resumePausedMutations()
+        await expect(sent).rejects.toMatchObject({ status: 400 })
+        expect(reload.getCurrentResult().data).toEqual([false, true])
+        stop()
     })
 
     it('does not retry a change soupi refused', async () => {

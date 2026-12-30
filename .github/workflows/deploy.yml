@@ -1,6 +1,6 @@
 # Deploys to the self-hosted runner on compute, which hosts the dev and prod
 # Docker Compose stacks. See "Deploy" in CLAUDE.md.
-#   push to main       → dev
+#   push to main       → dev (unless only native/ changed)
 #   release published  → prod (the release's tag)
 #   manual run         → any ref to dev, or a vX.Y.Z tag to prod (redeploy/rollback)
 # Never runs for pull requests: the runner has Docker on compute.
@@ -9,6 +9,8 @@ name: Deploy
 on:
   push:
     branches: [main]
+    # The native app isn't part of the web app's image.
+    paths-ignore: ['native/**']
   release:
     types: [published]
   workflow_dispatch:

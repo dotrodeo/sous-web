@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "Soupson",
+    "slug": "soupson",
+    "version": "0.1.0",
+    "scheme": "soupson",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "rodeo.derek.soupson",
+      "supportsTablet": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "rodeo.derek.soupson",
+      "adaptiveIcon": {
+        "backgroundColor": "#3b5bff",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      }
+    },
+    "plugins": [
+      [
+        "@clerk/expo",
+        {
+          "appleSignIn": false
+        }
+      ],
+      "expo-font",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/mark.png",
+          "imageWidth": 180,
+          "backgroundColor": "#3b5bff"
+        }
+      ]
+    ]
+  }
+}
