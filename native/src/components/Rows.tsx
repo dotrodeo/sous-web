@@ -31,15 +31,8 @@ export function CardRow(props: { first: boolean; last: boolean; children: ReactN
                 props.last && styles.last,
             ]}
         >
-            <View
-                style={[
-                    styles.row,
-                    { borderColor: theme.line },
-                    !props.first && { borderTopWidth: 1 },
-                ]}
-            >
-                {props.children}
-            </View>
+            {!props.first && <View style={{ height: 1, backgroundColor: theme.line }} />}
+            <View style={styles.row}>{props.children}</View>
         </View>
     )
 }
@@ -104,12 +97,7 @@ const styles = StyleSheet.create({
     emoji: type('title'),
     sectionText: type('body', 'semibold'),
     count: type('small', 'medium'),
-    card: {
-        borderLeftWidth: 1,
-        borderRightWidth: 1,
-        paddingLeft: space.lg,
-        paddingRight: space.sm,
-    },
+    card: { borderLeftWidth: 1, borderRightWidth: 1, paddingHorizontal: space.lg },
     first: {
         borderTopWidth: 1,
         borderTopLeftRadius: radius.card,
@@ -121,7 +109,13 @@ const styles = StyleSheet.create({
         borderBottomRightRadius: radius.card,
         boxShadow: shadow.card,
     },
-    row: { flexDirection: 'row', alignItems: 'center', minHeight: size.row },
+    // A button at the end of a row lines its icon up with the divider, not its tap area.
+    row: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        minHeight: size.row,
+        marginRight: -space.md,
+    },
     mark: {
         width: size.mark,
         height: size.mark,

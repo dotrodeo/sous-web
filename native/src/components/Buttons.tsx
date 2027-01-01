@@ -102,7 +102,11 @@ export function Button(props: ButtonProps) {
             ) : (
                 <>
                     {icon && <Icon name={icon} size={18} color={text} />}
-                    <Text style={[styles.label, { color: text }]}>{label}</Text>
+                    <Text
+                        style={[styles.label, shape === 'inline' && styles.small, { color: text }]}
+                    >
+                        {label}
+                    </Text>
                 </>
             )}
         </Pressable>
@@ -134,4 +138,5 @@ const styles = StyleSheet.create({
     pill: { height: 40, minWidth: 92, borderRadius: radius.pill, paddingHorizontal: space.xl },
     inline: { minHeight: size.tap },
     label: type('body', 'semibold'),
+    small: type('small', 'semibold'),
 })

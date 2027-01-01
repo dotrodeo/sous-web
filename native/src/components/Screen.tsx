@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
         justifyContent: 'flex-end',
         gap: space.md,
         paddingHorizontal: space.xs,
-        marginBottom: space.xl,
+        marginBottom: space.md,
     },
     // Runs far above the header, so the status bar and a pull past the top are yellow too.
     yellow: {

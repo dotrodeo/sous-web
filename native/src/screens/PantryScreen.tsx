@@ -86,7 +86,7 @@ function Row({ item, onChange }: { item: PantryItem; onChange: (p: PantryItemPat
                 accessibilityLabel={`${item.name}, ${STOCK_LABEL[stock]}`}
                 accessibilityHint={item.isInStock ? 'marks it out' : 'marks it in stock'}
                 onPress={() => onChange(toggleStock(item))}
-                style={({ pressed }) => [styles.stock, pressed && pressedStyle]}
+                style={({ pressed }) => [styles.stock, styles.first, pressed && pressedStyle]}
             >
                 <Mark
                     fill={{ in: theme.stocked, low: theme.partial, out: undefined }[stock]}
@@ -126,6 +126,8 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
     },
+    // Starts the mark where the list's starts: the tap area reaches into the card's edge.
+    first: { marginLeft: (size.mark - size.tap) / 2, marginRight: space.xxs },
     body: {
         flex: 1,
         flexDirection: 'row',
