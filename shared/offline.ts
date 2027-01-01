@@ -1,11 +1,11 @@
 // Offline support (#38) that both apps share: which data is worth keeping on the
-// device, and the quick shopping-list changes (check off, put on or take off, clear
-// checked) that show at once, are queued without a connection, and sync in order when
+// device, and the pantry and shopping-list changes (check off, put on or take off, clear
+// checked, edit, add an item) that show at once, are queued without a connection, and sync in order when
 // it's back. Each app saves the copy and the queue on the device its own way.
 //
 // Types only from TanStack Query, so each app uses its own copy of the library.
 import type { QueryClient } from '@tanstack/react-query'
-import { isClientError, type ApiClient } from './api'
+import { isClientError, type ApiClient, type ApiError } from './api'
 import { pantryService } from './services'
 import type { Pantry, PantryItem, PantryItemPatch } from './types'
 
@@ -28,16 +28,24 @@ export function keepOffline(queryKey: readonly unknown[]): boolean {
     return OFFLINE_RESOURCES.has(String(queryKey[0]))
 }
 
-/** Key of the mutation that patches an existing pantry item (check off, uncheck,
- *  put on or take off the list). Its defaults are registered by
+/** Key of the mutation that changes a pantry item (check off, put on or take off the
+ *  list, edit) or adds one. Its defaults are registered by
  *  useOfflineMutations, so queued ones can be replayed after a reload. */
 export const PANTRY_PATCH = ['pantry-item-patch'] as const
 
 export interface PantryPatchVars {
     householdId: number
     pantryId: number
-    /** Must have the item's id: only existing items can be changed offline. */
+    /** The item's id, or for a new item one from newLocalId(). */
     patch: PantryItemPatch & { id: number; name: string }
+    /** For an item that was added here and may not have a real id yet: the name it was
+     *  added with (PantryItem.addedAs), which finds it on the server. */
+    addedAs?: string
+}
+
+/** An id for an item added on this device: negative, until the server gives it one. */
+export function newLocalId(): number {
+    return -(Date.now() * 1000 + Math.floor(Math.random() * 1000))
 }
 
 /** Key of the mutation that takes a batch of items off the list ("clear checked").
@@ -49,6 +57,8 @@ export interface ListClearVars {
     householdId: number
     pantryId: number
     itemIds: number[]
+    /** PantryItem.addedAs of any items added here, by id. */
+    addedAs?: Record<number, string>
 }
 
 /** How many items a queued list change covers. */
@@ -66,7 +76,12 @@ const clearProgress = new WeakMap<ListClearVars, { left: number[]; size: number 
 /** Sends the whole batch at once. If that fails, each retry carries on with what's
  *  left in batches half the size, so a bad connection still makes progress. */
 async function clearFromList(api: ApiClient, vars: ListClearVars) {
-    const progress = clearProgress.get(vars) ?? { left: vars.itemIds, size: MAX_CLEAR_BATCH }
+    let progress = clearProgress.get(vars)
+    if (!progress) {
+        const left: number[] = []
+        for (const id of vars.itemIds) left.push(await realId(api, vars, id, vars.addedAs?.[id]))
+        progress = { left, size: MAX_CLEAR_BATCH }
+    }
     clearProgress.set(vars, progress)
     while (progress.left.length > 0) {
         const batch = progress.left.slice(0, progress.size)
@@ -80,25 +95,105 @@ async function clearFromList(api: ApiClient, vars: ListClearVars) {
     }
 }
 
+/** The server's ids for items added on this device. Lost when the app closes; then
+ *  the name finds them. */
+const serverIds = new Map<number, number>()
+
+/** The server's id for an item, adding it first if it isn't there yet. soupi matches an
+ *  item without an id by its name, so asking twice doesn't make two. */
+async function realId(
+    api: ApiClient,
+    { householdId, pantryId }: { householdId: number; pantryId: number },
+    id: number,
+    addedAs = '',
+): Promise<number> {
+    if (id > 0) return id
+    const known = serverIds.get(id)
+    if (known) return known
+    const item = await pantryService.upsertItem(api, householdId, pantryId, { name: addedAs })
+    serverIds.set(id, item.id)
+    return item.id
+}
+
+async function savePatch(api: ApiClient, vars: PantryPatchVars) {
+    const { householdId, pantryId, patch, addedAs } = vars
+    const { id, ...fields } = patch
+    if (id < 0 && !addedAs && !serverIds.has(id)) {
+        const item = await pantryService.upsertItem(api, householdId, pantryId, fields)
+        serverIds.set(id, item.id)
+        return item
+    }
+    return pantryService.upsertItem(api, householdId, pantryId, {
+        ...fields,
+        id: await realId(api, vars, id, addedAs),
+    })
+}
+
 type ListChange = PantryPatchVars | ListClearVars
 
-/** What a list change does to an item. */
-function applyChange(change: ListChange, item: PantryItem): PantryItem {
-    if ('itemIds' in change) {
-        return change.itemIds.includes(item.id) ? { ...item, isInShoppingList: false } : item
+/** An item with a patch on it, following soupi's rules for stock: an item that's out has
+ *  no expiry date and isn't low, and a restocked one isn't low unless it says so. */
+function patchItem(item: PantryItem, patch: PantryItemPatch, pantry: Pantry): PantryItem {
+    const next = { ...item, ...patch }
+    if (patch.isInStock === false) next.expiresAt = null
+    if (patch.isInStock != null && !patch.isLow) next.isLow = false
+    if (patch.isInStock !== false && patch.isLow) next.isInStock = true
+    if (patch.categoryId != null && patch.categoryId !== item.category?.id) {
+        next.category = pantry.itemCategories?.find((c) => c.id === patch.categoryId) ?? null
     }
-    return item.id === change.patch.id ? { ...item, ...change.patch } : item
+    return next
+}
+
+const NEW_ITEM = {
+    quantity: null,
+    isInStock: false,
+    isLow: false,
+    isFavorite: false,
+    isInShoppingList: false,
+    purchasedAt: null,
+    expiresAt: null,
+    createdAt: '',
+    updatedAt: '',
+    deletedAt: null,
+    categoryId: null,
+    category: null,
+}
+
+/** The pantry with a list change made. */
+function applyChange(pantry: Pantry, change: ListChange): Pantry {
+    const items = pantry.pantryItems ?? []
+    const isItem = (item: PantryItem, id: number, addedAs?: string) =>
+        item.id === id ||
+        (id < 0 && (item.id === serverIds.get(id) || (item.id > 0 && item.name === addedAs)))
+    if ('itemIds' in change) {
+        const cleared = (item: PantryItem) =>
+            change.itemIds.some((id) => isItem(item, id, change.addedAs?.[id]))
+        return {
+            ...pantry,
+            pantryItems: items.map((it) => (cleared(it) ? { ...it, isInShoppingList: false } : it)),
+        }
+    }
+    const { id, ...fields } = change.patch
+    const addedAs = change.addedAs ?? fields.name
+    if (items.some((it) => isItem(it, id, addedAs))) {
+        return {
+            ...pantry,
+            pantryItems: items.map((it) =>
+                isItem(it, id, addedAs) ? patchItem(it, fields, pantry) : it,
+            ),
+        }
+    }
+    // Not there: an item added here, or one someone else has just deleted.
+    if (id > 0) return pantry
+    const added = { ...NEW_ITEM, id, name: addedAs, addedAs, pantryId: pantry.id }
+    return { ...pantry, pantryItems: [...items, patchItem(added, fields, pantry)] }
 }
 
 /** Shows a list change at once, online or not, ahead of the server. */
 async function showChange(queryClient: QueryClient, change: ListChange) {
     const key = ['pantry', change.householdId]
     await queryClient.cancelQueries({ queryKey: key })
-    queryClient.setQueryData<Pantry>(key, (old) =>
-        old
-            ? { ...old, pantryItems: (old.pantryItems ?? []).map((it) => applyChange(change, it)) }
-            : old,
-    )
+    queryClient.setQueryData<Pantry>(key, (old) => old && applyChange(old, change))
 }
 
 /** Changes the server has answered, whose mutation TanStack still counts as pending
@@ -117,20 +212,19 @@ export function withPendingChanges(
         .findAll({ mutationKey: PANTRY_PATCH, status: 'pending' })
         .map((m) => m.state.variables as ListChange)
         .filter((c) => c.householdId === householdId && !answered.has(c))
-    if (changes.length === 0) return pantry
-    return {
-        ...pantry,
-        pantryItems: (pantry.pantryItems ?? []).map((item) =>
-            changes.reduce((it, change) => applyChange(change, it), item),
-        ),
-    }
+    return changes.reduce(applyChange, pantry)
+}
+
+/** soupi won't take this change however often it's sent. Being told to slow down (429)
+ *  isn't that: a long queue sent at once can trip the rate limit. */
+function isRefused(error: unknown): boolean {
+    return isClientError(error) && (error as ApiError).status !== 429
 }
 
 /** Registers how queued list changes run; call once signed in (needs the API). */
 export function registerListChanges(queryClient: QueryClient, api: ApiClient) {
     queryClient.setMutationDefaults(PANTRY_PATCH, {
-        mutationFn: ({ householdId, pantryId, patch }: PantryPatchVars) =>
-            pantryService.upsertItem(api, householdId, pantryId, patch),
+        mutationFn: (vars: PantryPatchVars) => savePatch(api, vars),
         onMutate: (change: PantryPatchVars) => showChange(queryClient, change),
         // Once the last queued change has reached the server (or been refused), reload
         // the truth. Not after each one: the next would wait for it, and it would
@@ -142,8 +236,8 @@ export function registerListChanges(queryClient: QueryClient, api: ApiClient) {
                 : undefined
         },
         // Offline, TanStack pauses the mutation instead. Online but flaky (a store
-        // with one bar): keep retrying network failures; never retry a 4xx.
-        retry: (count: number, error: unknown) => !isClientError(error) && count < 20,
+        // with one bar): keep retrying network failures; never retry a refusal.
+        retry: (count: number, error: unknown) => !isRefused(error) && count < 20,
         retryDelay: (attempt: number) => Math.min(1000 * 2 ** attempt, 30_000),
         // One at a time, in the order they were made: last write wins.
         scope: { id: 'pantry-item-patch' },

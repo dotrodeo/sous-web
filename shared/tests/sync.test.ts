@@ -6,11 +6,12 @@ import {
     LIST_CLEAR,
     PANTRY_PATCH,
     keepOffline,
+    newLocalId,
     registerListChanges,
     withPendingChanges,
     type PantryPatchVars,
 } from '../offline'
-import type { Pantry, User } from '../types'
+import type { ItemCategory, Pantry, PantryItem, PantryItemPatch, User } from '../types'
 import { fetchUser, resolveHousehold } from '../user'
 import { item } from './builders'
 
@@ -160,6 +161,88 @@ describe('queued list changes', () => {
         await expect(sent).rejects.toMatchObject({ status: 400 })
         expect(reload.getCurrentResult().data).toEqual([false, true])
         stop()
+    })
+
+    it('adds an item offline, then edits, checks off and clears it, without real ids', async () => {
+        const dairy = { id: 9, name: 'dairy' } as ItemCategory
+        qc.setQueryData(['pantry', 7], { id: 3, pantryItems: [milk], itemCategories: [dairy] })
+        onlineManager.setOnline(false)
+        const id = newLocalId()
+        const vars = (patch: PantryItemPatch, addedAs?: string) => ({
+            householdId: 7,
+            pantryId: 3,
+            patch: { id, name: 'brie', ...patch },
+            addedAs,
+        })
+        const sent = [mutate(PANTRY_PATCH, vars({ isInShoppingList: true, categoryId: 9 }))]
+        await vi.waitFor(() => expect(cached()).toHaveLength(2))
+        expect(cached()[1]).toMatchObject({
+            id,
+            addedAs: 'brie',
+            category: dairy,
+            isInStock: false,
+        })
+        sent.push(mutate(PANTRY_PATCH, vars({ name: 'brie de meaux', isInStock: true }, 'brie')))
+        sent.push(
+            mutate(LIST_CLEAR, {
+                householdId: 7,
+                pantryId: 3,
+                itemIds: [id],
+                addedAs: { [id]: 'brie' },
+            }),
+        )
+        await vi.waitFor(() => expect(cached()[1].isInShoppingList).toBe(false))
+        // A reload meanwhile keeps it, whether or not the server has it already.
+        const reload = (items: PantryItem[]) =>
+            withPendingChanges(qc, 7, { id: 3, pantryItems: items } as Pantry).pantryItems!
+        const arrived = item(50, 'brie')
+        expect(reload([milk]).map((i) => i.name)).toEqual(['milk', 'brie de meaux'])
+        expect(reload([milk, arrived]).map((i) => [i.id, i.name])).toEqual([
+            [1, 'milk'],
+            [50, 'brie de meaux'],
+        ])
+
+        post.mockResolvedValue({ id: 50 })
+        onlineManager.setOnline(true)
+        await qc.resumePausedMutations()
+        await Promise.all(sent)
+        expect(post.mock.calls.map(([, body]) => body)).toEqual([
+            { name: 'brie', isInShoppingList: true, categoryId: 9 },
+            { id: 50, name: 'brie de meaux', isInStock: true },
+        ])
+        expect(request.mock.calls[0][2].body).toEqual({ itemIds: [50] })
+    })
+
+    it('finds an added item by its name if the app was closed in between', async () => {
+        post.mockResolvedValue({ id: 51 })
+        await mutate(PANTRY_PATCH, { ...check(newLocalId(), true), addedAs: 'feta' })
+        expect(post.mock.calls.map(([, body]) => body)).toEqual([
+            { name: 'feta' },
+            { id: 51, name: 'x', isInStock: true },
+        ])
+    })
+
+    it('shows stock changes the way soupi will save them', async () => {
+        const low = { isLow: true, expiresAt: '2027-01-01' }
+        qc.setQueryData(['pantry', 7], { id: 3, pantryItems: [item(1, 'milk', low)] })
+        const after = async (patch: PantryItemPatch) => {
+            await mutate(PANTRY_PATCH, {
+                ...check(1, true),
+                patch: { id: 1, name: 'milk', ...patch },
+            })
+            const { isInStock, isLow, expiresAt } = cached()[0]
+            return [isInStock, isLow, expiresAt]
+        }
+        expect(await after({ isFavorite: true })).toEqual([true, true, '2027-01-01'])
+        expect(await after({ isInStock: false })).toEqual([false, false, null])
+        expect(await after({ isLow: true })).toEqual([true, true, null])
+        expect(await after({ isInStock: true })).toEqual([true, false, null])
+    })
+
+    it('waits and tries again when told to slow down', async () => {
+        post.mockRejectedValueOnce(new ApiError(429, 'slow down'))
+        await mutate(PANTRY_PATCH, check(1, true))
+        expect(post).toHaveBeenCalledTimes(2)
     })
 
     it('does not retry a change soupi refused', async () => {

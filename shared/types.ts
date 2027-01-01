@@ -105,6 +105,9 @@ export interface PantryItem {
     category: ItemCategory | null
     pantryId: number
     pantry?: Pantry | null
+    /** Only on this device: the name of an item added here that soupi may not have given
+     *  an id yet (shared/offline.ts). */
+    addedAs?: string
 }
 
 /** PantryModel.swift */
