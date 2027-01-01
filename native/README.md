@@ -4,7 +4,8 @@ The iPhone and Android app for Sous, built with Expo (SDK 58) and TypeScript. It
 the same accounts, households and soupi server as the web app, and shares its logic
 through [`../shared`](../shared).
 
-So far: sign in, and a live shopping list that opens and works without a connection.
+So far: sign in, the shopping list and the pantry, live between phones. They open and work
+without a connection; only signing in or out and deleting an item need one.
 
 ## Run it on an iPhone
 
@@ -35,6 +36,11 @@ Formatting and lint run from the repository root.
 
 ## How it works
 
+- `src/app/`: the routes (Expo Router), which only point at `src/screens/`. Tabs are the
+  system's own (`NativeTabs`); `item` and `settings` are sheets.
+- `src/lib/household.ts`: `usePantry()` has the pantry, the list and every way to change
+  them. Changes go through the queue in `shared/offline.ts`, including new items, which
+  have a negative id until soupi gives them one.
 - `src/lib/session.ts`: who is signed in. The app remembers the last user, so it opens
   with their saved data before Clerk has loaded, and only believes "signed out" while
   online.

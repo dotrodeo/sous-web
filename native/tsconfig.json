@@ -8,5 +8,5 @@
       "@shared/*": ["../shared/*"]
     }
   },
-  "include": ["index.ts", "src", "tests"]
+  "include": ["src", "tests"]
 }

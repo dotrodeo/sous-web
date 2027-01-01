@@ -102,7 +102,8 @@ none. CI runs format, lint, tests, build and a Docker build, and checks the nati
   localStorage (`PersistQueryClientProvider` in `main.tsx`; household data and the
   user, 24 h); `shared/offline.ts` defines the queued item patch (`PANTRY_PATCH`): optimistic,
   paused offline, run one at a time in order, retried on network errors, saved
-  across reloads. Its mutationFn is registered by `OfflineSync`
+  across reloads. Soupson also queues new items (`newLocalId()`, `addedAs`) and edits this
+  way; the web app still saves those directly. Its mutationFn is registered by `OfflineSync`
   (`components/OfflineStatus.tsx`), so use `useMutation({ mutationKey:
 PANTRY_PATCH })` for list check-offs. "Clear checked" is one queued change too
   (`LIST_CLEAR`, soupi 2.18.0+ `POST …/shopping-list/remove`): the whole batch in
