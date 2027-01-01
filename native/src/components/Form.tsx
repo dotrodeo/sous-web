@@ -127,6 +127,7 @@ const styles = StyleSheet.create({
     label: { ...type('small', 'medium'), marginTop: space.xl, marginBottom: space.sm },
     field: {
         ...type('body'),
+        textTransform: 'none',
         height: size.field,
         borderWidth: 1.5,
         borderRadius: radius.control,

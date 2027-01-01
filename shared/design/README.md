@@ -29,7 +29,11 @@ token before adding one.
 - **Type**: one `page` title per screen; `heading` for sheets and sections; `body` for rows,
   fields and buttons; `small` for labels and summaries; `caption` for badges. Names in a list
   are medium, buttons and section names semibold, titles bold.
-- **Words** are lowercase, short, and say what happens. Never a streak, a score or a backlog.
+- **Words** are short and say what happens. Never a streak, a score or a backlog.
+- **Everything shows in lowercase**, names people typed included: `body` in `src/index.css`
+  and `type()` in `native/src/theme.ts` do it, and the saved text keeps its case. Fields show
+  what was typed. Where case matters, such as a share code, set `text-transform: none`. Alerts
+  are the phone's own, so lowercase a name before putting it in one.
 - **Shape**: cards `card`, fields and buttons `control`, sheets and empty states `sheet`,
   anything chosen from a set (chips, segments, search, save) `pill`.
 - **Touch**: at least `size.tap` (44) each way, counting the space around it.

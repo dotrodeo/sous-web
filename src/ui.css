@@ -1496,8 +1496,6 @@ html body:has(.cook-overlay) .status-strip {
     font-size: var(--text-small);
     font-weight: var(--weight-semibold);
     color: var(--ink-40);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
 }
 .rating-row {
     display: flex;
@@ -3244,6 +3242,8 @@ textarea.field {
     letter-spacing: 0.06em;
     color: var(--ink);
     word-break: break-all;
+    /* Codes keep their case. */
+    text-transform: none;
 }
 .copy-btn {
     flex: none;
@@ -3561,8 +3561,6 @@ textarea.field {
     white-space: nowrap;
     font-size: var(--text-caption);
     font-weight: var(--weight-semibold);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--ink-40);
     background: var(--chip);
     padding: 5px 10px;

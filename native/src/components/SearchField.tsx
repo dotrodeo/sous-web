@@ -60,5 +60,11 @@ const styles = StyleSheet.create({
         borderWidth: 1.5,
         borderRadius: radius.pill,
     },
-    input: { ...type('body'), flex: 1, height: '100%', paddingHorizontal: space.md },
+    input: {
+        ...type('body'),
+        textTransform: 'none',
+        flex: 1,
+        height: '100%',
+        paddingHorizontal: space.md,
+    },
 })

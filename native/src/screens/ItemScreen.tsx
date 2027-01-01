@@ -64,19 +64,26 @@ function ItemForm({ item }: { item: PantryItem | undefined }) {
             Alert.alert('can’t delete yet', 'deleting needs a connection.')
             return
         }
-        Alert.alert(`delete ${item.name}?`, 'it goes from your pantry and your saved items.', [
-            { text: 'cancel', style: 'cancel' },
-            {
-                text: 'delete',
-                style: 'destructive',
-                onPress: () =>
-                    void pantry.remove(item).then(
-                        () => router.back(),
-                        () =>
-                            Alert.alert('couldn’t delete', 'check your connection and try again.'),
-                    ),
-            },
-        ])
+        Alert.alert(
+            `delete ${item.name.toLowerCase()}?`,
+            'it goes from your pantry and your saved items.',
+            [
+                { text: 'cancel', style: 'cancel' },
+                {
+                    text: 'delete',
+                    style: 'destructive',
+                    onPress: () =>
+                        void pantry.remove(item).then(
+                            () => router.back(),
+                            () =>
+                                Alert.alert(
+                                    'couldn’t delete',
+                                    'check your connection and try again.',
+                                ),
+                        ),
+                },
+            ],
+        )
     }
 
     return (
