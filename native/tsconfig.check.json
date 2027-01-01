@@ -1,0 +1,12 @@
+// For `npm run typecheck`. shared/ is outside this folder, so it needs telling to use this
+// app's types for TanStack Query. Keep that out of tsconfig.json: Metro follows `paths`
+// there, and would bundle a second copy of the library.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@shared/*": ["../shared/*"],
+      "@tanstack/react-query": ["./node_modules/@tanstack/react-query"]
+    }
+  }
+}

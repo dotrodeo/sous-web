@@ -45,7 +45,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npx expo export --platform ios --output-dir /tmp/soupson
+      - run: npm run check-bundle
 
   docker:
     name: Docker image builds

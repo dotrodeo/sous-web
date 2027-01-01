@@ -8,8 +8,9 @@
     "ios": "expo run:ios --device",
     "ios:release": "expo run:ios --device --configuration Release",
     "android": "expo run:android",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "typecheck": "tsc --noEmit -p tsconfig.check.json",
+    "test": "vitest run",
+    "check-bundle": "expo export --platform ios --source-maps --output-dir .expo/bundle-check && node scripts/check-bundle.mjs .expo/bundle-check"
   },
   "dependencies": {
     "@clerk/expo": "^4.18.11",

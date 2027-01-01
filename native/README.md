@@ -28,7 +28,7 @@ code from the Mac. Use the release build to try it with no signal.
 ```bash
 npm run typecheck
 npm test
-npx expo export --platform ios --output-dir /tmp/soupson # the bundle builds
+npm run check-bundle # it builds, with one copy of each library
 ```
 
 Formatting and lint run from the repository root.

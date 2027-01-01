@@ -5,8 +5,7 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "paths": {
-      "@shared/*": ["../shared/*"],
-      "@tanstack/react-query": ["./node_modules/@tanstack/react-query"]
+      "@shared/*": ["../shared/*"]
     }
   },
   "include": ["index.ts", "src", "tests"]
