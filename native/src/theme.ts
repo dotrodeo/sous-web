@@ -19,6 +19,9 @@ export const fonts = {
     bold: 'Jost_700Bold',
 }
 
+/** Jost's own line height, as a multiple of the font size. */
+const JOST_LINE = 1.445
+
 /** Text at one of the design system's sizes and weights. */
 export function type(name: keyof typeof text, weight: keyof typeof fonts = 'regular') {
     const fontSize = text[name]
@@ -28,8 +31,11 @@ export function type(name: keyof typeof text, weight: keyof typeof fonts = 'regu
         fontFamily: fonts[weight],
         fontSize,
         ...(tight !== undefined && { letterSpacing: fontSize * tight }),
-        // Jost's own line is taller than a one-line title needs.
-        ...(name === 'page' && { lineHeight: Math.ceil(fontSize * leading.tight) }),
+        // Jost's own line is taller than a one-line title needs. Pull the neighbors in
+        // rather than set a smaller lineHeight: iOS cuts off letters taller than that.
+        ...(name === 'page' && {
+            marginVertical: -Math.round((fontSize * (JOST_LINE - leading.tight)) / 2),
+        }),
     }
 }
 
