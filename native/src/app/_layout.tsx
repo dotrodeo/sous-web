@@ -71,7 +71,6 @@ function Screens() {
                 <Stack.Protected guard={signedIn}>
                     <Stack.Screen name="(tabs)" />
                     <Stack.Screen name="item" options={{ presentation: 'modal' }} />
-                    <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
                 </Stack.Protected>
                 <Stack.Protected guard={!signedIn}>
                     <Stack.Screen name="sign-in" />

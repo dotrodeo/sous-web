@@ -1,4 +1,4 @@
-import { router, useIsFocused } from 'expo-router'
+import { useIsFocused } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useState, type ReactNode } from 'react'
 import {
@@ -14,23 +14,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useOnline } from '../lib/device'
 import { useHousehold, usePantry, usePullToRefresh, useUnsentChanges } from '../lib/household'
 import { radius, shadow, size, space, type, useTheme } from '../theme'
-import { RoundButton } from './Buttons'
 
 /** How far the header's buttons hang below the yellow, and how deep its curve is. */
 const HANG = 9
 const CURVE = 44
 
 interface TabScreenProps<Item, Section> extends Omit<
-    SectionListProps<Item, Section>,
+    Partial<SectionListProps<Item, Section>>,
     'ListHeaderComponent'
 > {
     title: string
     summary: string
     /** At the end of the summary's line. */
     aside?: ReactNode
-    /** Round buttons that hang from the yellow header, next to settings. */
+    /** Round buttons that hang from the yellow header. */
     actions?: ReactNode
-    /** Under the title: search, progress. */
+    /** Under the title: search, progress, or everything on a screen without a list. */
     children: ReactNode
 }
 
@@ -41,6 +40,7 @@ export function TabScreen<Item, Section>({
     aside,
     actions,
     children,
+    sections = [],
     ...list
 }: TabScreenProps<Item, Section>) {
     const theme = useTheme()
@@ -51,6 +51,7 @@ export function TabScreen<Item, Section>({
     // iPhone insets the list itself (contentInsetAdjustmentBehavior), past the status bar
     // and the tab bar.
     const ios = Platform.OS === 'ios'
+    const top = (ios ? 0 : insets.top) + space.md
     return (
         <View style={{ flex: 1, backgroundColor: theme.canvas }}>
             <SectionList
@@ -67,23 +68,19 @@ export function TabScreen<Item, Section>({
                     setScrolled(offset > size.round)
                 }}
                 {...list}
+                sections={sections}
                 // An element, not a component, so that a field in it keeps its focus.
                 ListHeaderComponent={
                     <View style={styles.header}>
                         <View
                             style={[
                                 styles.actions,
-                                { paddingTop: (ios ? 0 : insets.top) + space.md },
+                                // The same height with and without buttons.
+                                { paddingTop: top, minHeight: top + size.round },
                             ]}
                         >
                             <View style={[styles.yellow, { backgroundColor: theme.brand }]} />
                             <View style={[styles.curve, { backgroundColor: theme.brand }]} />
-                            <RoundButton
-                                icon="settings"
-                                label="settings"
-                                kind="surface"
-                                onPress={() => router.push('/settings')}
-                            />
                             {actions}
                         </View>
                         <Text

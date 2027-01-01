@@ -22,6 +22,10 @@ export default function TabsLayout() {
                 <NativeTabs.Trigger.Icon sf="refrigerator" md="kitchen" />
                 <NativeTabs.Trigger.Label>pantry</NativeTabs.Trigger.Label>
             </NativeTabs.Trigger>
+            <NativeTabs.Trigger name="settings">
+                <NativeTabs.Trigger.Icon sf="gearshape" md="settings" />
+                <NativeTabs.Trigger.Label>settings</NativeTabs.Trigger.Label>
+            </NativeTabs.Trigger>
         </NativeTabs>
     )
 }

@@ -12,7 +12,6 @@ const ICONS = {
     edit: { ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' },
     expiring: { ios: 'calendar.badge.exclamationmark', android: 'event_busy', web: 'event_busy' },
     search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
-    settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
     staple: { ios: 'repeat', android: 'repeat', web: 'repeat' },
     trash: { ios: 'trash', android: 'delete', web: 'delete' },
 } as const satisfies Record<string, SymbolViewProps['name']>
