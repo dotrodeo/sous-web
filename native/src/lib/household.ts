@@ -87,14 +87,13 @@ export function usePantry() {
     }
 }
 
-/** Props for a RefreshControl on the list or the pantry. */
+/** Props for a RefreshControl: pulling down reloads the household's data. */
 export function usePullToRefresh() {
     const [refreshing, setRefreshing] = useState(false)
-    const { user } = useHousehold()
-    const { query } = usePantry()
+    const queryClient = useQueryClient()
     const onRefresh = async () => {
         setRefreshing(true)
-        await Promise.all([user.refetch(), query.refetch()])
+        await queryClient.refetchQueries({ type: 'active' })
         setRefreshing(false)
     }
     return { refreshing, onRefresh }

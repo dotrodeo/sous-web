@@ -6,29 +6,16 @@ import { useRecipes } from '../hooks/useRecipes'
 import { usePantry } from '../hooks/usePantry'
 import { useIngredientLinks } from '../hooks/useIngredientLinks'
 import { useSwapGroups } from '../hooks/useSwapGroups'
-import { recipeAvailability } from '@shared/recipeHelper'
-import { searchRecipe, searchWords } from '@shared/recipeSearch'
+import { findRecipes, recipeRows, tagsInUse } from '@shared/recipeList'
 import {
     DEFAULT_RECIPE_SORT,
     RECIPE_SORTS,
     isRecipeSort,
     madeAgo,
     readiness,
-    sortRecipes,
     type RecipeSort,
 } from '@shared/recipeSort'
-import type { PantryItem, Recipe } from '@shared/types'
-
-interface RecipeRow {
-    recipe: Recipe
-    name: string
-    have: number
-    need: number
-    timesMade: number
-    lastMade: string | null
-    dotColor: string
-    tags: string[]
-}
+import type { PantryItem } from '@shared/types'
 
 /** Dot color by readiness: green = all in stock, yellow = some, gray = none. */
 const READINESS_COLOR = ['var(--stocked)', 'var(--partial)', 'var(--out)']
@@ -66,47 +53,15 @@ export function RecipesPage() {
     const links = useMemo(() => linkData ?? [], [linkData])
     const { data: swapGroups } = useSwapGroups()
 
-    const rows = useMemo<RecipeRow[]>(() => {
-        return (recipes ?? []).map((recipe) => {
-            const { have, need } = recipeAvailability(recipe, pantryItems, links, swapGroups)
-            const tags = (recipe.tags ?? []).map((t) => t.name)
-            return {
-                recipe,
-                name: recipe.name,
-                have,
-                need,
-                timesMade: recipe.timesMade ?? 0,
-                lastMade: recipe.lastMade,
-                dotColor: READINESS_COLOR[readiness({ have, need })],
-                tags,
-            }
-        })
-    }, [recipes, pantryItems, links, swapGroups])
-
-    const filterTags = useMemo<string[]>(() => {
-        const set = new Set<string>()
-        rows.forEach((r) => r.tags.forEach((t) => set.add(t)))
-        return [...set].sort((a, b) => a.localeCompare(b))
-    }, [rows])
-
-    // Search covers names, ingredients (#40) and notes (#43); `via` says which
-    // ingredients matched, or that the notes did.
-    const { visible, via } = useMemo(() => {
-        const words = searchWords(query)
-        const via = new Map<number, string>()
-        const matching = rows.filter((r) => {
-            if (activeFilters.length && !activeFilters.every((t) => r.tags.includes(t)))
-                return false
-            const hit = searchRecipe(r.recipe, words, links)
-            if (!hit) return false
-            const hint = [hit.via.length && `has ${hit.via.join(', ')}`, hit.inNotes && 'in notes']
-                .filter(Boolean)
-                .join(' · ')
-            if (hint) via.set(r.recipe.id, hint)
-            return true
-        })
-        return { visible: sortRecipes(matching, sort), via }
-    }, [rows, query, activeFilters, sort, links])
+    const rows = useMemo(
+        () => recipeRows(recipes ?? [], pantryItems, links, swapGroups),
+        [recipes, pantryItems, links, swapGroups],
+    )
+    const filterTags = useMemo(() => tagsInUse(rows), [rows])
+    const visible = useMemo(
+        () => findRecipes(rows, { query, tags: activeFilters, sort, links }),
+        [rows, query, activeFilters, sort, links],
+    )
 
     const toggleFilter = (tag: string) =>
         setActiveFilters((prev) =>
@@ -191,12 +146,13 @@ export function RecipesPage() {
                             className="recipe-card"
                             onClick={() => navigate(`/recipes/${r.recipe.id}`)}
                         >
-                            <span className="status-dot" style={{ background: r.dotColor }} />
+                            <span
+                                className="status-dot"
+                                style={{ background: READINESS_COLOR[readiness(r)] }}
+                            />
                             <span className="name-col">
                                 <span className="name">{r.recipe.name}</span>
-                                {via.has(r.recipe.id) && (
-                                    <span className="search-hint">{via.get(r.recipe.id)}</span>
-                                )}
+                                {r.via && <span className="search-hint">{r.via}</span>}
                             </span>
                             {sort === 'popular' && (
                                 <span className="meta">

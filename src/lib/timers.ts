@@ -7,40 +7,18 @@
 // app in the background. With timer alerts on (lib/push.ts), each running timer
 // is also registered with soupi, which pushes an alert to this device when it
 // ends, even if Sous is closed.
+import {
+    isPaused,
+    isRunning,
+    pausedAt,
+    restoreTimers,
+    resumedAt,
+    withMinuteMore,
+    type Timer,
+} from '@shared/timers'
 import { alertsApi, alertsSubscriptionId, enableAlerts, getAlertsState } from './push'
 
-export interface Timer {
-    id: string
-    /** Identifies what started it, so tapping the same time twice doesn't double up. */
-    key: string
-    /** Short label, e.g. "step 3 · 25 min". */
-    label: string
-    /** Where it came from, e.g. the recipe name. */
-    detail: string
-    /** The recipe it belongs to; tapping the alert opens it. */
-    recipeId?: number
-    endsAt: number
-    done: boolean
-    /** Set while paused: the time that was left. `endsAt` is stale until resumed. */
-    pausedRemainingMs?: number | null
-}
-
-/** Paused timers don't count down, ring or alert. */
-export function isPaused(t: Timer): boolean {
-    return t.pausedRemainingMs != null
-}
-
-/** Time left now: the frozen remainder while paused. */
-export function remainingMs(t: Timer, now = Date.now()): number {
-    return isPaused(t) ? t.pausedRemainingMs! : t.endsAt - now
-}
-
-/** Running: not finished and not paused. */
-const running = (t: Timer) => !t.done && !isPaused(t)
-
 const STORAGE_KEY = 'sous-timers'
-/** Timers that ended longer ago than this aren't restored on load. */
-const FORGET_AFTER_MS = 60 * 60 * 1000
 /** A timer noticed as ended later than this, with alerts on, already had its alert
  *  (the push); don't start the alarm on top of it. */
 const LATE_RING_MS = 15_000
@@ -52,12 +30,7 @@ let tick: number | undefined
 function loadTimers(): Timer[] {
     if (typeof localStorage === 'undefined') return []
     try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]') as Timer[]
-        const cutoff = Date.now() - FORGET_AFTER_MS
-        // Paused timers stay however long ago their stale end time was.
-        return Array.isArray(saved)
-            ? saved.filter((t) => t && (isPaused(t) || t.endsAt > cutoff))
-            : []
+        return restoreTimers(localStorage.getItem(STORAGE_KEY))
     } catch {
         return []
     }
@@ -155,7 +128,7 @@ function cancelAlert(id: string) {
 
 /** Registers every running timer; call when alerts turn on or the app starts. */
 export function registerRunningAlerts() {
-    timers.filter((t) => running(t) && t.endsAt > Date.now()).forEach(registerAlert)
+    timers.filter((t) => isRunning(t) && t.endsAt > Date.now()).forEach(registerAlert)
 }
 
 // --- in-page notifications (when push alerts are off) ---------------------
@@ -189,7 +162,7 @@ function check() {
     const visible = document.visibilityState === 'visible'
     let changed = false
     timers = timers.map((t) => {
-        if (!running(t) || t.endsAt > now) return t
+        if (!isRunning(t) || t.endsAt > now) return t
         changed = true
         const finished = { ...t, done: true }
         if (pushOn && now - t.endsAt > LATE_RING_MS) return finished // the push alerted
@@ -204,7 +177,7 @@ function check() {
         }
         return finished
     })
-    if (!timers.some(running) && tick !== undefined) {
+    if (!timers.some(isRunning) && tick !== undefined) {
         window.clearInterval(tick)
         tick = undefined
     }
@@ -212,13 +185,13 @@ function check() {
 }
 
 function startTicking() {
-    if (tick === undefined && timers.some(running)) tick = window.setInterval(check, 500)
+    if (tick === undefined && timers.some(isRunning)) tick = window.setInterval(check, 500)
 }
 
 /** Timers restored after a reload had no tap to unlock sound; the next tap
  *  anywhere does it, so they can still ring. */
 function unlockAlarmOnNextTap() {
-    if (alarmUnlocked || !timers.some(running)) return
+    if (alarmUnlocked || !timers.some(isRunning)) return
     document.addEventListener('pointerdown', unlockAlarm, { capture: true, once: true })
 }
 
@@ -274,7 +247,7 @@ export function startTimer({
 /** Removes a timer: cancels it if running, or dismisses it (and its alarm) if done. */
 export function stopTimer(id: string) {
     const timer = timers.find((t) => t.id === id)
-    if (timer && running(timer)) cancelAlert(id)
+    if (timer && isRunning(timer)) cancelAlert(id)
     timers = timers.filter((t) => t.id !== id)
     if (!timers.some((t) => t.done)) silenceAlarm()
     emit()
@@ -292,16 +265,10 @@ export function addMinute(id: string) {
     const timer = timers.find((t) => t.id === id)
     if (!timer) return
     unlockAlarm()
-    if (isPaused(timer)) {
-        update(id, (t) => ({ ...t, pausedRemainingMs: t.pausedRemainingMs! + 60_000 }))
-    } else if (timer.done) {
-        update(id, (t) => ({ ...t, done: false, endsAt: Date.now() + 60_000 }))
-        if (!timers.some((t) => t.done)) silenceAlarm()
-    } else {
-        update(id, (t) => ({ ...t, endsAt: t.endsAt + 60_000 }))
-    }
+    update(id, (t) => withMinuteMore(t))
+    if (timer.done && !timers.some((t) => t.done)) silenceAlarm()
     const changed = timers.find((t) => t.id === id)!
-    if (running(changed)) registerAlert(changed)
+    if (isRunning(changed)) registerAlert(changed)
     startTicking()
     emit()
 }
@@ -309,8 +276,8 @@ export function addMinute(id: string) {
 /** Freezes a running timer and cancels its push alert. */
 export function pauseTimer(id: string) {
     const timer = timers.find((t) => t.id === id)
-    if (!timer || !running(timer)) return
-    update(id, (t) => ({ ...t, pausedRemainingMs: Math.max(0, t.endsAt - Date.now()) }))
+    if (!timer || !isRunning(timer)) return
+    update(id, (t) => pausedAt(t))
     cancelAlert(id)
     emit()
 }
@@ -320,11 +287,7 @@ export function resumeTimer(id: string) {
     const timer = timers.find((t) => t.id === id)
     if (!timer || !isPaused(timer)) return
     unlockAlarm()
-    update(id, (t) => ({
-        ...t,
-        endsAt: Date.now() + t.pausedRemainingMs!,
-        pausedRemainingMs: null,
-    }))
+    update(id, (t) => resumedAt(t))
     registerAlert(timers.find((t) => t.id === id)!)
     startTicking()
     emit()
@@ -335,22 +298,4 @@ export function clearTimers() {
     timers = []
     silenceAlarm()
     emit()
-}
-
-/** A timer's length for its label: "45 sec", "10 min", "1 hr 30 min". */
-export function formatDuration(seconds: number): string {
-    if (seconds < 60) return `${seconds} sec`
-    const h = Math.floor(seconds / 3600)
-    const m = Math.round((seconds % 3600) / 60)
-    if (!h) return `${m} min`
-    return m ? `${h} hr ${m} min` : `${h} hr`
-}
-
-/** "9:41", or "1:05:00" from an hour up. */
-export function formatRemaining(ms: number): string {
-    const total = Math.max(0, Math.ceil(ms / 1000))
-    const h = Math.floor(total / 3600)
-    const m = Math.floor((total % 3600) / 60)
-    const s = String(total % 60).padStart(2, '0')
-    return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
 }

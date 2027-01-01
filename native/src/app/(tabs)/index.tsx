@@ -1,1 +1,1 @@
-export { ListScreen as default } from '../../screens/ListScreen'
+export { RecipesScreen as default } from '../../screens/RecipesScreen'

@@ -13,13 +13,16 @@ import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { CLERK_PUBLISHABLE_KEY } from '../config'
 import { queryClient, savedCopy } from '../lib/client'
+import { watchTimers } from '../lib/cookTimers'
 import { watchDevice } from '../lib/device'
+import { TopNotes } from '../components/TopNotes'
 import { useSession } from '../lib/useSession'
 import { SessionProvider } from '../SessionProvider'
 import { useTheme } from '../theme'
 
 void SplashScreen.preventAutoHideAsync()
 watchDevice()
+watchTimers()
 
 export default function RootLayout() {
     return (
@@ -70,12 +73,21 @@ function Screens() {
             >
                 <Stack.Protected guard={signedIn}>
                     <Stack.Screen name="(tabs)" />
+                    <Stack.Screen name="recipe/[id]" />
+                    <Stack.Screen
+                        name="cook/[id]"
+                        // Swiping sideways moves between steps.
+                        options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
+                    />
                     <Stack.Screen name="item" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="made" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="match" options={{ presentation: 'modal' }} />
                 </Stack.Protected>
                 <Stack.Protected guard={!signedIn}>
                     <Stack.Screen name="sign-in" />
                 </Stack.Protected>
             </Stack>
+            {signedIn && <TopNotes />}
         </>
     )
 }

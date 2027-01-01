@@ -10,11 +10,14 @@ interface SheetProps {
     /** Saves and closes. Without it the sheet can only be closed. */
     onSave?: () => void
     canSave?: boolean
+    saving?: boolean
+    saveLabel?: string
     children: ReactNode
 }
 
 /** A screen that slides up over the tabs. */
-export function Sheet({ title, onSave, canSave = true, children }: SheetProps) {
+export function Sheet({ title, children, onSave, ...save }: SheetProps) {
+    const { canSave = true, saving, saveLabel = 'save' } = save
     const theme = useTheme()
     const insets = useSafeAreaInsets()
     // On iPhone the sheet starts below the status bar; on Android it covers the screen.
@@ -34,7 +37,13 @@ export function Sheet({ title, onSave, canSave = true, children }: SheetProps) {
                         onPress={() => router.back()}
                     />
                     {onSave && (
-                        <Button label="save" shape="pill" onPress={onSave} enabled={canSave} />
+                        <Button
+                            label={saveLabel}
+                            shape="pill"
+                            onPress={onSave}
+                            enabled={canSave}
+                            busy={saving}
+                        />
                     )}
                 </View>
             </View>

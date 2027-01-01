@@ -61,6 +61,8 @@ export function RoundButton({ icon, label, onPress, kind = 'action' }: RoundButt
 const LOOKS = {
     /** The one thing a form is for. */
     primary: (theme: Theme) => ({ fill: theme.accentFill, text: theme.onAccent }),
+    /** What else the screen is for, next to the primary one. */
+    soft: (theme: Theme) => ({ fill: theme.accentSoft, text: theme.accent }),
     danger: (theme: Theme) => ({ fill: theme.alertSoft, text: theme.alert }),
     /** Words alone, for what's less likely to be wanted. */
     plain: (theme: Theme) => ({ fill: undefined, text: theme.accent }),

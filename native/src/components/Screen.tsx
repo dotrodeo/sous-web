@@ -1,4 +1,4 @@
-import { useIsFocused } from 'expo-router'
+import { router, useIsFocused } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useState, type ReactNode } from 'react'
 import {
@@ -12,8 +12,9 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useOnline } from '../lib/device'
-import { useHousehold, usePantry, usePullToRefresh, useUnsentChanges } from '../lib/household'
-import { radius, shadow, size, space, type, useTheme } from '../theme'
+import { useHousehold, usePantry, usePullToRefresh } from '../lib/household'
+import { radius, size, space, type, useTheme } from '../theme'
+import { RoundButton } from './Buttons'
 
 /** How far the header's buttons hang below the yellow, and how deep its curve is. */
 const HANG = 9
@@ -25,6 +26,8 @@ interface TabScreenProps<Item, Section> extends Omit<
 > {
     title: string
     summary: string
+    /** A screen over the tabs, with a button back to them. Its title may be long. */
+    pushed?: boolean
     /** At the end of the summary's line. */
     aside?: ReactNode
     /** Round buttons that hang from the yellow header. */
@@ -33,10 +36,11 @@ interface TabScreenProps<Item, Section> extends Omit<
     children: ReactNode
 }
 
-/** A tab: the curved yellow header, the title, and a list that they scroll away with. */
+/** A full screen: the curved yellow header, the title, and a list that they scroll away with. */
 export function TabScreen<Item, Section>({
     title,
     summary,
+    pushed,
     aside,
     actions,
     children,
@@ -81,11 +85,20 @@ export function TabScreen<Item, Section>({
                         >
                             <View style={[styles.yellow, { backgroundColor: theme.brand }]} />
                             <View style={[styles.curve, { backgroundColor: theme.brand }]} />
+                            {pushed && (
+                                <RoundButton
+                                    icon="back"
+                                    label="back"
+                                    kind="surface"
+                                    onPress={() => router.back()}
+                                />
+                            )}
+                            <View style={{ flex: 1 }} />
                             {actions}
                         </View>
                         <Text
                             accessibilityRole="header"
-                            style={[styles.title, { color: theme.ink }]}
+                            style={[pushed ? styles.longTitle : styles.title, { color: theme.ink }]}
                         >
                             {title}
                         </Text>
@@ -107,48 +120,23 @@ export function TabScreen<Item, Section>({
                 />
             )}
             {focused && <StatusBar style={scrolled ? 'auto' : 'dark'} />}
-            <SyncNote />
         </View>
     )
 }
 
-/** Says when the phone is offline, or changes are still on their way. */
-function SyncNote() {
-    const theme = useTheme()
-    const insets = useSafeAreaInsets()
-    const online = useOnline()
-    const waiting = useUnsentChanges()
-    if (online !== false && waiting === 0) return null
-    const offline = online === false
-    const changes = `${waiting} change${waiting === 1 ? '' : 's'}`
-    return (
-        <View pointerEvents="none" style={[styles.syncPlace, { top: insets.top + space.sm }]}>
-            <Text
-                accessibilityLiveRegion="polite"
-                style={[
-                    styles.sync,
-                    {
-                        color: theme.onAccent,
-                        backgroundColor: offline ? theme.inverse : theme.accentFill,
-                    },
-                ]}
-            >
-                {offline
-                    ? waiting
-                        ? `offline · ${changes} waiting`
-                        : 'offline · saved data'
-                    : `syncing ${changes}…`}
-            </Text>
-        </View>
-    )
+interface EmptyNoteProps {
+    /** What would be shown; the pantry unless given. */
+    query?: { data?: unknown; isError: boolean }
+    children: string
 }
 
-/** What to say in place of the pantry's items when there are none to show. */
-export function EmptyNote({ children }: { children: string }) {
+/** What to say when there's nothing to show, or nothing loaded yet. */
+export function EmptyNote({ children, ...props }: EmptyNoteProps) {
     const theme = useTheme()
     const online = useOnline()
     const { user, household } = useHousehold()
-    const { query } = usePantry()
+    const pantry = usePantry()
+    const query = props.query ?? pantry.query
     let text = children
     if (user.data && !household) {
         text = 'you’re not in a household yet. create or join one in sous on the web.'
@@ -178,7 +166,6 @@ const styles = StyleSheet.create({
     header: { zIndex: 1 },
     actions: {
         flexDirection: 'row',
-        justifyContent: 'flex-end',
         gap: space.md,
         paddingHorizontal: space.xs,
         marginBottom: space.md,
@@ -200,18 +187,10 @@ const styles = StyleSheet.create({
         borderRadius: '50%',
     },
     title: type('page', 'bold'),
+    longTitle: type('display', 'bold'),
     line: { flexDirection: 'row', alignItems: 'center', minHeight: size.tap },
     summary: { ...type('small'), flex: 1 },
     statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
-    syncPlace: { position: 'absolute', left: space.lg },
-    sync: {
-        ...type('small', 'semibold'),
-        paddingHorizontal: space.lg,
-        paddingVertical: space.sm,
-        borderRadius: radius.pill,
-        overflow: 'hidden',
-        boxShadow: shadow.floating,
-    },
     empty: {
         ...type('body'),
         textAlign: 'center',

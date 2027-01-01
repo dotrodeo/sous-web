@@ -2,17 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { PauseIcon, XIcon } from './Icons'
 import { useNow, useTimers } from '../hooks/useTimers'
 import { useAlertsState } from '../hooks/useTimerAlerts'
-import {
-    addMinute,
-    formatRemaining,
-    isPaused,
-    pauseTimer,
-    remainingMs,
-    resumeTimer,
-    stopTimer,
-} from '../lib/timers'
+import { addMinute, pauseTimer, resumeTimer, stopTimer } from '../lib/timers'
+import { ENDING_MS, formatRemaining, isPaused, remainingMs } from '@shared/timers'
 
-const ENDING_MS = 60_000
 const HINT_KEY = 'sous-alerts-hint-dismissed'
 
 function hintDismissed() {

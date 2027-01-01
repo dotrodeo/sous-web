@@ -42,6 +42,9 @@ none. CI runs format, lint, tests, build and a Docker build, and checks the nati
   soupi gains a new event type.
 - `src/pages/`: one file per screen. `src/components/`: app shell (bottom nav on
   mobile, sidebar at 900px and up), bottom sheets, icons, QR join scanner.
+- `shared/cooking.ts` (how a recipe's ingredients stand, "I made this"), `shared/recipeList.ts`
+  (rows, search and sort for the list) and `shared/timers.ts` (what a timer is) hold what both
+  apps' recipe screens do.
 - `src/lib/timers.ts`: app-wide cooking timers (a small store read with
   `useSyncExternalStore` in `src/hooks/useTimers.ts`). Countdowns are computed from
   each timer's end time, because browsers throttle timers in background tabs. The

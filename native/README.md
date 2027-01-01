@@ -37,13 +37,20 @@ Formatting and lint run from the repository root.
 ## How it works
 
 - `src/app/`: the routes (Expo Router), which only point at `src/screens/`. Tabs are the
-  system's own (`NativeTabs`); `item` is a sheet.
+  system's own (`NativeTabs`); `item`, `made` and `match` are sheets, and `recipe` and
+  `cook` cover the tabs.
 - `src/theme.ts`: the design system shared with the web app, from
   [`shared/design`](../shared/design/README.md). Screens are made of `src/components/`; a
   test fails if one sets its own color, font size or radius.
 - `src/lib/household.ts`: `usePantry()` has the pantry, the list and every way to change
   them. Changes go through the queue in `shared/offline.ts`, including new items, which
   have a negative id until soupi gives them one.
+- `src/lib/recipes.ts`: recipes against the pantry. Changes to them (made, matches, swaps)
+  need a connection, because sending one twice would count it twice.
+- `src/lib/timers.ts` + `cookTimers.ts`: cooking timers. On screen the app rings; otherwise
+  a notification the phone scheduled does, with the same sound (`assets/sounds/alarm.wav`,
+  under iOS's 30-second limit). `app.json` turns remote notifications off: they need a paid
+  Apple account, and nothing here uses them.
 - `src/lib/session.ts`: who is signed in. The app remembers the last user, so it opens
   with their saved data before Clerk has loaded, and only believes "signed out" while
   online.

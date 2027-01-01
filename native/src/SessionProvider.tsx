@@ -3,6 +3,7 @@ import { useIsRestoring, useQueryClient } from '@tanstack/react-query'
 import * as SecureStore from 'expo-secure-store'
 import { useEffect, useState, type ReactNode } from 'react'
 import { savedCopy, setTokenReader } from './lib/client'
+import { cookTimers } from './lib/cookTimers'
 import { useOnline } from './lib/device'
 import { resolveSession, type Session } from './lib/session'
 import { SessionContext } from './lib/useSession'
@@ -43,6 +44,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (status !== 'forget') return
         void (async () => {
+            cookTimers.clear()
             await savedCopy.clear(queryClient)
             await SecureStore.deleteItemAsync(SAVED_USER_KEY)
             setSavedUserId(null)

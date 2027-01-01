@@ -35,10 +35,12 @@ interface ChoiceProps<T extends string> {
     options: readonly T[]
     value: T
     onChange: (value: T) => void
+    /** Shares out the full width, for more or shorter options. */
+    fill?: boolean
 }
 
-/** Two to four short options, one of them selected. */
-export function Segmented<T extends string>({ options, value, onChange }: ChoiceProps<T>) {
+/** A few short options, one of them selected. */
+export function Segmented<T extends string>({ options, value, onChange, fill }: ChoiceProps<T>) {
     const theme = useTheme()
     return (
         <View
@@ -56,6 +58,7 @@ export function Segmented<T extends string>({ options, value, onChange }: Choice
                         hitSlop={{ top: space.sm, bottom: space.sm }}
                         style={[
                             styles.segment,
+                            fill && { flex: 1, paddingHorizontal: 0 },
                             selected && {
                                 backgroundColor: theme.raised,
                                 boxShadow: shadow.raised,
@@ -81,14 +84,16 @@ interface ChipProps {
     label: string
     selected: boolean
     onPress: () => void
+    /** Any number of them can be selected, rather than one. */
+    multiple?: boolean
 }
 
 /** One of many options, in a wrapping row of them. */
-export function Chip({ label, selected, onPress }: ChipProps) {
+export function Chip({ label, selected, onPress, multiple }: ChipProps) {
     const theme = useTheme()
     return (
         <Pressable
-            accessibilityRole="radio"
+            accessibilityRole={multiple ? 'checkbox' : 'radio'}
             accessibilityState={{ checked: selected }}
             onPress={onPress}
             style={[

@@ -47,6 +47,7 @@ token before adding one.
 | Screen header    | `.blob`, `.page-head`                 | `TabScreen`               |
 | Round button     | `.fab`, `.btn-round`, `.picker-close` | `RoundButton`             |
 | Main button      | `.btn-primary`, `.submit`             | `Button`                  |
+| Second button    | `.btn-outline`                        | `Button look="soft"`      |
 | Save             | `SaveButton`                          | `Button shape="pill"`     |
 | Delete, sign out | `.sheet-delete`                       | `Button look="danger"`    |
 | Text button      | `.clear-checked`, `.btn-text`         | `Button look="plain"`     |
@@ -60,6 +61,7 @@ token before adding one.
 | Icon square      | `.cart-badge`, `.expiring-badge`      | `Tile`                    |
 | Setting row      | `.toggle-row`                         | `SettingRow`              |
 | Sheet            | `BottomSheet`                         | `Sheet`                   |
+| Timers, syncing  | `TimersDock`, `OfflineStatus`         | `TopNotes`                |
 | Nothing here     | `.empty-state`                        | `EmptyNote`               |
 
 ## Where the apps differ on purpose
