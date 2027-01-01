@@ -1,13 +1,21 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { fonts, useTheme } from '../theme'
+import { radius, shadow, size, space, type, useTheme } from '../theme'
+import { Icon, type IconName } from './Icon'
 
-export function SectionTitle({ children }: { children: string }) {
+export function SectionTitle(props: { icon: string; title: string; count: number }) {
     const theme = useTheme()
     return (
-        <Text accessibilityRole="header" style={[styles.section, { color: theme.ink60 }]}>
-            {children}
-        </Text>
+        <View
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel={props.title}
+            style={styles.section}
+        >
+            <Text style={styles.emoji}>{props.icon}</Text>
+            <Text style={[styles.sectionText, { color: theme.ink60 }]}>{props.title}</Text>
+            <Text style={[styles.count, { color: theme.ink40 }]}>{props.count}</Text>
+        </View>
     )
 }
 
@@ -17,43 +25,124 @@ export function CardRow(props: { first: boolean; last: boolean; children: ReactN
     return (
         <View
             style={[
-                styles.row,
+                styles.card,
                 { backgroundColor: theme.surface, borderColor: theme.line },
                 props.first && styles.first,
                 props.last && styles.last,
             ]}
         >
-            {props.children}
+            <View
+                style={[
+                    styles.row,
+                    { borderColor: theme.line },
+                    !props.first && { borderTopWidth: 1 },
+                ]}
+            >
+                {props.children}
+            </View>
         </View>
     )
 }
 
-export function Badge({ children }: { children: string }) {
+/** The circle that says checked, in stock or low by its color; empty without one. */
+export function Mark({ fill, color }: { fill?: string; color?: string }) {
     const theme = useTheme()
     return (
-        <Text style={[styles.badge, { color: theme.ink60, backgroundColor: theme.chip }]}>
+        <View
+            style={[
+                styles.mark,
+                { borderColor: theme.out },
+                fill !== undefined && { borderWidth: 0, backgroundColor: fill },
+            ]}
+        >
+            {fill !== undefined && <Icon name="check" size={12} color={color ?? theme.onAccent} />}
+        </View>
+    )
+}
+
+/** A short fact about a row: a quantity, or 'low' in yellow. */
+export function Badge({ children, tone }: { children: string; tone?: 'low' }) {
+    const theme = useTheme()
+    return (
+        <Text
+            style={[
+                styles.badge,
+                tone === 'low'
+                    ? [styles.low, { color: theme.onBrand, backgroundColor: theme.partial }]
+                    : { color: theme.ink60, backgroundColor: theme.chip },
+            ]}
+        >
             {children}
         </Text>
     )
 }
 
+/** An icon on a soft square: on the list, or expiring. */
+export function Tile({ icon, tone }: { icon: IconName; tone: 'accent' | 'alert' }) {
+    const theme = useTheme()
+    return (
+        <View
+            style={[
+                styles.tile,
+                { backgroundColor: tone === 'alert' ? theme.alertSoft : theme.accentSoft },
+            ]}
+        >
+            <Icon name={icon} size={16} color={tone === 'alert' ? theme.alert : theme.accent} />
+        </View>
+    )
+}
+
 const styles = StyleSheet.create({
-    section: { fontFamily: fonts.medium, fontSize: 16, marginTop: 14, marginBottom: 8 },
-    row: {
+    section: {
         flexDirection: 'row',
         alignItems: 'center',
-        minHeight: 54,
-        borderTopWidth: StyleSheet.hairlineWidth,
+        gap: space.sm,
+        paddingHorizontal: space.xs,
+        paddingTop: space.xxl,
+        paddingBottom: space.md,
+    },
+    emoji: type('title'),
+    sectionText: type('body', 'semibold'),
+    count: type('small', 'medium'),
+    card: {
+        borderLeftWidth: 1,
+        borderRightWidth: 1,
+        paddingLeft: space.lg,
+        paddingRight: space.sm,
+    },
+    first: {
+        borderTopWidth: 1,
+        borderTopLeftRadius: radius.card,
+        borderTopRightRadius: radius.card,
+    },
+    last: {
+        borderBottomWidth: 1,
+        borderBottomLeftRadius: radius.card,
+        borderBottomRightRadius: radius.card,
+        boxShadow: shadow.card,
+    },
+    row: { flexDirection: 'row', alignItems: 'center', minHeight: size.row },
+    mark: {
+        width: size.mark,
+        height: size.mark,
+        borderRadius: radius.pill,
+        borderWidth: 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    badge: {
+        ...type('small', 'semibold'),
+        paddingHorizontal: space.md,
+        paddingVertical: space.xs,
+        borderRadius: radius.pill,
         overflow: 'hidden',
     },
-    first: { borderTopWidth: 0, borderTopLeftRadius: 18, borderTopRightRadius: 18 },
-    last: { borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
-    badge: {
-        fontFamily: fonts.medium,
-        fontSize: 14,
-        paddingHorizontal: 10,
-        paddingVertical: 3,
-        borderRadius: 10,
-        overflow: 'hidden',
+    low: { ...type('caption', 'bold'), paddingHorizontal: space.sm, paddingVertical: space.xxs },
+    tile: {
+        width: size.tile,
+        height: size.tile,
+        borderRadius: radius.small,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
 })

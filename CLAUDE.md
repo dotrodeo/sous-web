@@ -126,7 +126,11 @@ PANTRY_PATCH })` for list check-offs. "Clear checked" is one queued change too
   in `onSaved`, which runs after the green check has shown. It handles the
   saving ring, double-submit blocking, the error ("retry") state and screen
   reader announcements. For Enter-to-save, click it through a ref.
-- `src/index.css`: design tokens (`--brand`, `--ink`, `--canvas`, …).
+- Design system: `shared/design/` has the one set of values (colors for light and dark,
+  type, spacing, radii, shadows, motion) and, in its README, the rules for both apps.
+  Change `tokens.ts`, then run `npm run tokens` to rewrite `src/tokens.css` (never edit
+  that by hand). Tests fail on a raw color, font size, weight, radius or gap in either app.
+- `src/index.css`: the page reset; it imports `src/tokens.css` (`--brand`, `--text-body`, …).
   `src/ui.css`: layout and shared primitives. Mobile-first. On desktop (900px and
   up) every page's `.content` is 900px wide, and the settings pages add
   `.content.narrow` (a centred 600px column). Page headers share one block of

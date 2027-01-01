@@ -280,8 +280,14 @@ export function CategoriesPage() {
 
                     <div className="toggle-row bordered">
                         <div>
-                            <div style={{ fontSize: 18 }}>non-food category</div>
-                            <div style={{ fontSize: 14, color: 'var(--ink-40)', marginTop: 2 }}>
+                            <div style={{ fontSize: 'var(--text-body)' }}>non-food category</div>
+                            <div
+                                style={{
+                                    fontSize: 'var(--text-small)',
+                                    color: 'var(--ink-40)',
+                                    marginTop: 2,
+                                }}
+                            >
                                 won’t affect cooking or pantry stock
                             </div>
                         </div>

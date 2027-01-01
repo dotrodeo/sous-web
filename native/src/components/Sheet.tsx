@@ -1,12 +1,13 @@
 import { router } from 'expo-router'
 import type { ReactNode } from 'react'
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { fonts, useTheme } from '../theme'
+import { radius, space, type, useTheme } from '../theme'
+import { Button, RoundButton } from './Buttons'
 
 interface SheetProps {
     title: string
-    /** Saves and closes. Without it the sheet only has "done". */
+    /** Saves and closes. Without it the sheet can only be closed. */
     onSave?: () => void
     canSave?: boolean
     children: ReactNode
@@ -17,28 +18,33 @@ export function Sheet({ title, onSave, canSave = true, children }: SheetProps) {
     const theme = useTheme()
     const insets = useSafeAreaInsets()
     // On iPhone the sheet starts below the status bar; on Android it covers the screen.
-    const top = Platform.OS === 'ios' ? 12 : insets.top + 12
+    const ios = Platform.OS === 'ios'
     return (
-        <View style={{ flex: 1, backgroundColor: theme.canvas }}>
-            <View style={[styles.header, { paddingTop: top }]}>
-                <View style={styles.side}>
-                    {onSave && <HeaderButton label="cancel" onPress={() => router.back()} />}
-                </View>
-                <Text accessibilityRole="header" style={[styles.title, { color: theme.ink }]}>
-                    {title}
-                </Text>
-                <View style={[styles.side, { alignItems: 'flex-end' }]}>
-                    {onSave ? (
-                        <HeaderButton label="save" onPress={onSave} enabled={canSave} strong />
-                    ) : (
-                        <HeaderButton label="done" onPress={() => router.back()} strong />
+        <View style={{ flex: 1, backgroundColor: theme.surface }}>
+            <View style={[styles.header, { paddingTop: (ios ? 0 : insets.top) + space.sm }]}>
+                <View style={[styles.grabber, { backgroundColor: ios ? theme.out : undefined }]} />
+                <View style={styles.bar}>
+                    <Text accessibilityRole="header" style={[styles.title, { color: theme.ink }]}>
+                        {title}
+                    </Text>
+                    <RoundButton
+                        icon="close"
+                        label={onSave ? 'cancel' : 'close'}
+                        kind="quiet"
+                        onPress={() => router.back()}
+                    />
+                    {onSave && (
+                        <Button label="save" shape="pill" onPress={onSave} enabled={canSave} />
                     )}
                 </View>
             </View>
             <ScrollView
                 keyboardShouldPersistTaps="handled"
                 automaticallyAdjustKeyboardInsets
-                contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24 }}
+                contentContainerStyle={{
+                    paddingHorizontal: space.xl,
+                    paddingBottom: insets.bottom + space.xxl,
+                }}
             >
                 {children}
             </ScrollView>
@@ -46,42 +52,15 @@ export function Sheet({ title, onSave, canSave = true, children }: SheetProps) {
     )
 }
 
-interface HeaderButtonProps {
-    label: string
-    onPress: () => void
-    enabled?: boolean
-    strong?: boolean
-}
-
-function HeaderButton({ label, onPress, enabled = true, strong }: HeaderButtonProps) {
-    const theme = useTheme()
-    return (
-        <Pressable
-            accessibilityRole="button"
-            disabled={!enabled}
-            onPress={onPress}
-            hitSlop={8}
-            style={({ pressed }) => [
-                styles.button,
-                { opacity: !enabled ? 0.35 : pressed ? 0.5 : 1 },
-            ]}
-        >
-            <Text
-                style={{
-                    fontFamily: strong ? fonts.bold : fonts.regular,
-                    fontSize: 18,
-                    color: theme.accent,
-                }}
-            >
-                {label}
-            </Text>
-        </Pressable>
-    )
-}
-
 const styles = StyleSheet.create({
-    header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 },
-    side: { width: 80, alignItems: 'flex-start' },
-    title: { flex: 1, textAlign: 'center', fontFamily: fonts.bold, fontSize: 20 },
-    button: { minHeight: 44, justifyContent: 'center' },
+    header: { paddingHorizontal: space.xl, paddingBottom: space.sm },
+    grabber: {
+        alignSelf: 'center',
+        width: 40,
+        height: 5,
+        borderRadius: radius.pill,
+        marginBottom: space.md,
+    },
+    bar: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    title: { ...type('heading', 'bold'), flex: 1 },
 })

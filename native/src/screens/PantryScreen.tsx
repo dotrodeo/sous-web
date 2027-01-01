@@ -1,30 +1,36 @@
 import { router } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { Pressable, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text } from 'react-native'
 import { inPantry, isExpiringSoon, stockOf, toggleStock } from '@shared/pantryHelper'
 import type { PantryItem, PantryItemPatch } from '@shared/types'
+import { RoundButton } from '../components/Buttons'
 import { Icon } from '../components/Icon'
-import { Badge, CardRow, SectionTitle } from '../components/Rows'
-import { EmptyNote, IconButton, TabScreen } from '../components/Screen'
+import { Badge, CardRow, Mark, SectionTitle, Tile } from '../components/Rows'
+import { EmptyNote, TabScreen } from '../components/Screen'
 import { SearchField } from '../components/SearchField'
-import { usePantry, usePullToRefresh } from '../lib/household'
+import { usePantry } from '../lib/household'
 import { toSections } from '../lib/sections'
-import { fonts, useTheme } from '../theme'
+import { pressedStyle, size, space, type, useTheme } from '../theme'
 
 const STOCK_LABEL = { in: 'in stock', low: 'running low', out: 'out' }
 
 /** What's in the kitchen, plus staples that have run out. */
 export function PantryScreen() {
-    const theme = useTheme()
     const pantry = usePantry()
-    const pullToRefresh = usePullToRefresh()
     const [search, setSearch] = useState('')
 
     const shown = useMemo(() => inPantry(pantry.items, search), [pantry.items, search])
     const sections = useMemo(() => toSections(shown), [shown])
     const low = shown.filter((it) => stockOf(it) === 'low').length
+    const expiring = shown.filter(isExpiringSoon).length
     const summary = pantry.ready
-        ? `${shown.length} item${shown.length === 1 ? '' : 's'}${low ? ` · ${low} low` : ''}`
+        ? [
+              `${shown.length} item${shown.length === 1 ? '' : 's'}`,
+              low && `${low} low`,
+              expiring && `${expiring} expiring`,
+          ]
+              .filter(Boolean)
+              .join(' · ')
         : ' '
 
     return (
@@ -33,13 +39,29 @@ export function PantryScreen() {
             summary={summary}
             actions={
                 pantry.ready && (
-                    <IconButton
-                        icon="add"
-                        label="add item"
-                        color={theme.onBrand}
-                        onPress={() => router.push('/item')}
-                    />
+                    <RoundButton icon="add" label="add item" onPress={() => router.push('/item')} />
                 )
+            }
+            sections={sections}
+            keyExtractor={(item) => String(item.id)}
+            renderSectionHeader={({ section }) => (
+                <SectionTitle
+                    icon={section.icon}
+                    title={section.title}
+                    count={section.data.length}
+                />
+            )}
+            renderItem={({ item, index, section }) => (
+                <CardRow first={index === 0} last={index === section.data.length - 1}>
+                    <Row item={item} onChange={(patch) => pantry.update(item, patch)} />
+                </CardRow>
+            )}
+            ListEmptyComponent={
+                <EmptyNote>
+                    {search.trim()
+                        ? `nothing in your pantry matches “${search.trim()}”`
+                        : 'nothing in stock. things you check off the list show up here.'}
+                </EmptyNote>
             }
         >
             <SearchField
@@ -49,30 +71,6 @@ export function PantryScreen() {
                 onChangeText={setSearch}
                 autoCorrect={false}
                 returnKeyType="search"
-            />
-            <SectionList
-                sections={sections}
-                keyExtractor={(item) => String(item.id)}
-                stickySectionHeadersEnabled={false}
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="on-drag"
-                contentInsetAdjustmentBehavior="automatic"
-                automaticallyAdjustKeyboardInsets
-                contentContainerStyle={styles.content}
-                refreshControl={<RefreshControl {...pullToRefresh} />}
-                renderSectionHeader={({ section }) => <SectionTitle>{section.title}</SectionTitle>}
-                renderItem={({ item, index, section }) => (
-                    <CardRow first={index === 0} last={index === section.data.length - 1}>
-                        <Row item={item} onChange={(patch) => pantry.update(item, patch)} />
-                    </CardRow>
-                )}
-                ListEmptyComponent={
-                    <EmptyNote>
-                        {search.trim()
-                            ? `nothing in your pantry matches “${search.trim()}”`
-                            : 'nothing in stock. things you check off the list show up here.'}
-                    </EmptyNote>
-                }
             />
         </TabScreen>
     )
@@ -88,65 +86,43 @@ function Row({ item, onChange }: { item: PantryItem; onChange: (p: PantryItemPat
                 accessibilityLabel={`${item.name}, ${STOCK_LABEL[stock]}`}
                 accessibilityHint={item.isInStock ? 'marks it out' : 'marks it in stock'}
                 onPress={() => onChange(toggleStock(item))}
-                style={({ pressed }) => [styles.stock, pressed && { opacity: 0.5 }]}
+                style={({ pressed }) => [styles.stock, pressed && pressedStyle]}
             >
-                <View
-                    style={[
-                        styles.dot,
-                        { borderColor: theme.ink40 },
-                        stock !== 'out' && {
-                            borderWidth: 0,
-                            backgroundColor: stock === 'low' ? theme.low : theme.stocked,
-                        },
-                    ]}
-                >
-                    {stock !== 'out' && (
-                        <Icon
-                            name="check"
-                            size={13}
-                            color={stock === 'low' ? theme.onBrand : '#fff'}
-                        />
-                    )}
-                </View>
+                <Mark
+                    fill={{ in: theme.stocked, low: theme.partial, out: undefined }[stock]}
+                    color={stock === 'low' ? theme.onBrand : undefined}
+                />
             </Pressable>
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`edit ${item.name}`}
                 onPress={() => router.push({ pathname: '/item', params: { id: item.id } })}
-                style={({ pressed }) => [styles.body, pressed && { opacity: 0.5 }]}
+                style={({ pressed }) => [styles.body, pressed && pressedStyle]}
             >
                 <Text style={[styles.name, { color: stock === 'out' ? theme.ink60 : theme.ink }]}>
                     {item.name}
                 </Text>
-                {stock === 'low' && <Badge>low</Badge>}
-                {item.isInShoppingList && <Icon name="cart" size={18} color={theme.ink40} />}
-                {isExpiringSoon(item) && <Icon name="expiring" size={18} color={theme.alert} />}
+                {stock === 'low' && <Badge tone="low">low</Badge>}
+                {item.isInShoppingList && <Tile icon="cart" tone="accent" />}
+                {isExpiringSoon(item) && <Tile icon="expiring" tone="alert" />}
             </Pressable>
             <Pressable
                 accessibilityRole="switch"
                 accessibilityState={{ checked: item.isFavorite }}
                 accessibilityLabel={`${item.name} is a staple`}
                 onPress={() => onChange({ isFavorite: !item.isFavorite })}
-                style={({ pressed }) => [styles.stock, pressed && { opacity: 0.5 }]}
+                style={({ pressed }) => [styles.stock, pressed && pressedStyle]}
             >
-                <Icon
-                    name="staple"
-                    size={20}
-                    color={item.isFavorite ? theme.accent : theme.ink40}
-                />
+                <Icon name="staple" size={20} color={item.isFavorite ? theme.accent : theme.out} />
             </Pressable>
         </>
     )
 }
 
 const styles = StyleSheet.create({
-    content: { paddingHorizontal: 16, paddingBottom: 24 },
-    stock: { width: 52, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
-    dot: {
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-        borderWidth: 2,
+    stock: {
+        width: size.tap,
+        alignSelf: 'stretch',
         alignItems: 'center',
         justifyContent: 'center',
     },
@@ -154,9 +130,9 @@ const styles = StyleSheet.create({
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
-        minHeight: 54,
-        paddingVertical: 8,
+        gap: space.sm,
+        minHeight: size.row,
+        paddingVertical: space.sm,
     },
-    name: { flex: 1, fontFamily: fonts.regular, fontSize: 18 },
+    name: { ...type('body', 'medium'), flex: 1 },
 })

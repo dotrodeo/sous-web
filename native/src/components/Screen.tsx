@@ -1,94 +1,148 @@
-import { router } from 'expo-router'
-import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { router, useIsFocused } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { useState, type ReactNode } from 'react'
+import {
+    Platform,
+    RefreshControl,
+    SectionList,
+    StyleSheet,
+    Text,
+    View,
+    type SectionListProps,
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useOnline } from '../lib/device'
-import { useHousehold, usePantry, useUnsentChanges } from '../lib/household'
-import { fonts, useTheme } from '../theme'
-import { Icon } from './Icon'
+import { useHousehold, usePantry, usePullToRefresh, useUnsentChanges } from '../lib/household'
+import { radius, shadow, size, space, type, useTheme } from '../theme'
+import { RoundButton } from './Buttons'
 
-interface TabScreenProps {
+/** How far the header's buttons hang below the yellow, and how deep its curve is. */
+const HANG = 9
+const CURVE = 44
+
+interface TabScreenProps<Item, Section> extends Omit<
+    SectionListProps<Item, Section>,
+    'ListHeaderComponent'
+> {
     title: string
     summary: string
-    /** Extra controls on the right of the header. */
+    /** At the end of the summary's line. */
+    aside?: ReactNode
+    /** Round buttons that hang from the yellow header, next to settings. */
     actions?: ReactNode
+    /** Under the title: search, progress. */
     children: ReactNode
 }
 
-/** A tab: the yellow header, and a note when offline or syncing. */
-export function TabScreen({ title, summary, actions, children }: TabScreenProps) {
+/** A tab: the curved yellow header, the title, and a list that they scroll away with. */
+export function TabScreen<Item, Section>({
+    title,
+    summary,
+    aside,
+    actions,
+    children,
+    ...list
+}: TabScreenProps<Item, Section>) {
     const theme = useTheme()
     const insets = useSafeAreaInsets()
+    const focused = useIsFocused()
+    const pullToRefresh = usePullToRefresh()
+    const [scrolled, setScrolled] = useState(false)
+    // iPhone insets the list itself (contentInsetAdjustmentBehavior), past the status bar
+    // and the tab bar.
+    const ios = Platform.OS === 'ios'
     return (
         <View style={{ flex: 1, backgroundColor: theme.canvas }}>
-            <View
-                style={[
-                    styles.header,
-                    { paddingTop: insets.top + 8, backgroundColor: theme.brand },
-                ]}
-            >
-                <View style={{ flex: 1 }}>
-                    <Text
-                        accessibilityRole="header"
-                        style={[styles.title, { color: theme.onBrand }]}
-                    >
-                        {title}
-                    </Text>
-                    <Text style={[styles.summary, { color: theme.onBrand }]}>{summary}</Text>
-                </View>
-                {actions}
-                <IconButton
-                    icon="settings"
-                    label="settings"
-                    color={theme.onBrand}
-                    onPress={() => router.push('/settings')}
+            <SectionList
+                stickySectionHeadersEnabled={false}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                contentInsetAdjustmentBehavior="automatic"
+                automaticallyAdjustKeyboardInsets
+                contentContainerStyle={styles.content}
+                refreshControl={<RefreshControl {...pullToRefresh} />}
+                scrollEventThrottle={32}
+                onScroll={({ nativeEvent: { contentInset, contentOffset } }) => {
+                    const offset = contentOffset.y + (ios ? contentInset.top : 0)
+                    setScrolled(offset > size.round)
+                }}
+                {...list}
+                // An element, not a component, so that a field in it keeps its focus.
+                ListHeaderComponent={
+                    <View style={styles.header}>
+                        <View
+                            style={[
+                                styles.actions,
+                                { paddingTop: (ios ? 0 : insets.top) + space.md },
+                            ]}
+                        >
+                            <View style={[styles.yellow, { backgroundColor: theme.brand }]} />
+                            <View style={[styles.curve, { backgroundColor: theme.brand }]} />
+                            <RoundButton
+                                icon="settings"
+                                label="settings"
+                                kind="surface"
+                                onPress={() => router.push('/settings')}
+                            />
+                            {actions}
+                        </View>
+                        <Text
+                            accessibilityRole="header"
+                            style={[styles.title, { color: theme.ink }]}
+                        >
+                            {title}
+                        </Text>
+                        <View style={styles.line}>
+                            <Text style={[styles.summary, { color: theme.ink60 }]}>{summary}</Text>
+                            {aside}
+                        </View>
+                        {children}
+                    </View>
+                }
+            />
+            {/* Keeps the clock readable once the header has scrolled away. */}
+            {scrolled && (
+                <View
+                    style={[
+                        styles.statusBar,
+                        { height: insets.top, backgroundColor: theme.canvas },
+                    ]}
                 />
-            </View>
-            <SyncBar />
-            {children}
+            )}
+            {focused && <StatusBar style={scrolled ? 'auto' : 'dark'} />}
+            <SyncNote />
         </View>
     )
 }
 
-interface IconButtonProps {
-    icon: Parameters<typeof Icon>[0]['name']
-    label: string
-    color: string
-    onPress: () => void
-    size?: number
-}
-
-export function IconButton({ icon, label, color, onPress, size }: IconButtonProps) {
-    return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            onPress={onPress}
-            style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.5 }]}
-        >
-            <Icon name={icon} color={color} size={size} />
-        </Pressable>
-    )
-}
-
 /** Says when the phone is offline, or changes are still on their way. */
-function SyncBar() {
+function SyncNote() {
     const theme = useTheme()
+    const insets = useSafeAreaInsets()
     const online = useOnline()
     const waiting = useUnsentChanges()
     if (online !== false && waiting === 0) return null
+    const offline = online === false
     const changes = `${waiting} change${waiting === 1 ? '' : 's'}`
     return (
-        <Text
-            accessibilityLiveRegion="polite"
-            style={[styles.sync, { backgroundColor: theme.inverse }]}
-        >
-            {online === false
-                ? waiting
-                    ? `offline · ${changes} waiting to sync`
-                    : 'offline · showing saved data'
-                : `syncing ${changes}…`}
-        </Text>
+        <View pointerEvents="none" style={[styles.syncPlace, { top: insets.top + space.sm }]}>
+            <Text
+                accessibilityLiveRegion="polite"
+                style={[
+                    styles.sync,
+                    {
+                        color: theme.onAccent,
+                        backgroundColor: offline ? theme.inverse : theme.accentFill,
+                    },
+                ]}
+            >
+                {offline
+                    ? waiting
+                        ? `offline · ${changes} waiting`
+                        : 'offline · saved data'
+                    : `syncing ${changes}…`}
+            </Text>
+        </View>
     )
 }
 
@@ -106,32 +160,69 @@ export function EmptyNote({ children }: { children: string }) {
         else if (user.isError || query.isError) text = 'couldn’t load. pull down to try again.'
         else text = 'loading…'
     }
-    return <Text style={[styles.empty, { color: theme.ink60 }]}>{text}</Text>
+    return (
+        <Text
+            style={[
+                styles.empty,
+                {
+                    color: theme.ink60,
+                    backgroundColor: theme.surface,
+                    borderColor: theme.line,
+                },
+            ]}
+        >
+            {text}
+        </Text>
+    )
 }
 
 const styles = StyleSheet.create({
-    header: {
+    content: { paddingHorizontal: space.lg, paddingBottom: space.xxl },
+    header: { zIndex: 1 },
+    actions: {
         flexDirection: 'row',
-        alignItems: 'flex-end',
-        paddingLeft: 20,
-        paddingRight: 8,
-        paddingBottom: 12,
+        justifyContent: 'flex-end',
+        gap: space.md,
+        paddingHorizontal: space.xs,
+        marginBottom: space.xl,
     },
-    title: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 46 },
-    summary: { fontFamily: fonts.regular, fontSize: 16 },
-    iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+    // Runs far above the header, so the status bar and a pull past the top are yellow too.
+    yellow: {
+        position: 'absolute',
+        left: -space.lg,
+        right: -space.lg,
+        top: -1000,
+        bottom: HANG + CURVE,
+    },
+    curve: {
+        position: 'absolute',
+        left: -space.lg,
+        right: -space.lg,
+        bottom: HANG,
+        height: CURVE * 2,
+        borderRadius: '50%',
+    },
+    title: type('page', 'bold'),
+    line: { flexDirection: 'row', alignItems: 'center', minHeight: size.tap },
+    summary: { ...type('small'), flex: 1 },
+    statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
+    syncPlace: { position: 'absolute', left: space.lg },
     sync: {
-        fontFamily: fonts.medium,
-        fontSize: 14,
-        color: '#fff',
-        textAlign: 'center',
-        paddingVertical: 8,
+        ...type('small', 'semibold'),
+        paddingHorizontal: space.lg,
+        paddingVertical: space.sm,
+        borderRadius: radius.pill,
+        overflow: 'hidden',
+        boxShadow: shadow.floating,
     },
     empty: {
-        fontFamily: fonts.regular,
-        fontSize: 17,
+        ...type('body'),
         textAlign: 'center',
-        marginTop: 64,
-        marginHorizontal: 32,
+        marginTop: space.xxl,
+        paddingHorizontal: space.xxl,
+        paddingVertical: space.page,
+        borderWidth: 1,
+        borderRadius: radius.sheet,
+        overflow: 'hidden',
     },
 })

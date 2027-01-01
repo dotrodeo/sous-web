@@ -12,7 +12,8 @@
     "format:check": "prettier --check .",
     "preview": "vite preview",
     "deploy": "bash scripts/deploy.sh",
-    "test": "vitest run --dir shared"
+    "test": "vitest run --dir shared",
+    "tokens": "vitest run --dir shared design -u"
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.61.8",

@@ -3,6 +3,7 @@ import { resourceCache } from '@clerk/expo/resource-cache'
 import { tokenCache } from '@clerk/expo/token-cache'
 import { Jost_400Regular } from '@expo-google-fonts/jost/400Regular'
 import { Jost_500Medium } from '@expo-google-fonts/jost/500Medium'
+import { Jost_600SemiBold } from '@expo-google-fonts/jost/600SemiBold'
 import { Jost_700Bold } from '@expo-google-fonts/jost/700Bold'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { useFonts } from 'expo-font'
@@ -43,7 +44,12 @@ export default function RootLayout() {
 function Screens() {
     const session = useSession()
     const theme = useTheme()
-    const [fontsLoaded, fontError] = useFonts({ Jost_400Regular, Jost_500Medium, Jost_700Bold })
+    const [fontsLoaded, fontError] = useFonts({
+        Jost_400Regular,
+        Jost_500Medium,
+        Jost_600SemiBold,
+        Jost_700Bold,
+    })
     const ready = (fontsLoaded || fontError != null) && session.status !== 'starting'
 
     useEffect(() => {

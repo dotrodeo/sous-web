@@ -1,8 +1,9 @@
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { useState } from 'react'
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Platform, StyleSheet, View } from 'react-native'
 import { dateToDay, dayToDate } from '../lib/days'
-import { fonts, useTheme } from '../theme'
+import { space, useTheme } from '../theme'
+import { Button } from './Buttons'
 
 interface DateFieldProps {
     /** A day (lib/days.ts), or '' for none. */
@@ -14,9 +15,7 @@ export function DateField({ value, onChange }: DateFieldProps) {
     const theme = useTheme()
     const [open, setOpen] = useState(false)
     const text = (label: string, onPress: () => void) => (
-        <Pressable accessibilityRole="button" onPress={onPress} style={styles.button}>
-            <Text style={[styles.text, { color: theme.accent }]}>{label}</Text>
-        </Pressable>
+        <Button label={label} look="plain" shape="inline" onPress={onPress} />
     )
     const picker = (
         <DateTimePicker
@@ -54,7 +53,5 @@ export function DateField({ value, onChange }: DateFieldProps) {
 }
 
 const styles = StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    button: { minHeight: 44, justifyContent: 'center', paddingLeft: 8 },
-    text: { fontFamily: fonts.medium, fontSize: 17 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
 })

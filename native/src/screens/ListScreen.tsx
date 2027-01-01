@@ -1,34 +1,34 @@
 import { router } from 'expo-router'
 import { useMemo, useState } from 'react'
-import {
-    Pressable,
-    RefreshControl,
-    ScrollView,
-    SectionList,
-    StyleSheet,
-    Text,
-    View,
-} from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { findByName, suggestItems } from '@shared/pantryHelper'
 import type { PantryItem } from '@shared/types'
+import { Button, IconButton } from '../components/Buttons'
 import { Icon } from '../components/Icon'
-import { Badge, CardRow, SectionTitle } from '../components/Rows'
-import { EmptyNote, IconButton, TabScreen } from '../components/Screen'
+import { Badge, CardRow, Mark, SectionTitle } from '../components/Rows'
+import { EmptyNote, TabScreen } from '../components/Screen'
 import { SearchField } from '../components/SearchField'
-import { usePantry, usePullToRefresh } from '../lib/household'
+import { usePantry } from '../lib/household'
 import { toSections } from '../lib/sections'
-import { fonts, useTheme } from '../theme'
+import { pressedStyle, radius, size, space, type, useTheme } from '../theme'
+
+/** A category's items, or what matches the text being typed (no title). */
+interface Section {
+    key: string
+    title?: string
+    icon?: string
+    data: (PantryItem | null)[]
+}
 
 /** The shopping list. Checked means in stock, so shopping keeps the pantry up to date. */
 export function ListScreen() {
     const theme = useTheme()
     const pantry = usePantry()
     const { items } = pantry
-    const pullToRefresh = usePullToRefresh()
     const [adding, setAdding] = useState('')
 
     const onList = useMemo(() => items.filter((it) => it.isInShoppingList), [items])
-    const sections = useMemo(
+    const sections = useMemo<Section[]>(
         () =>
             toSections(
                 [...onList].sort(
@@ -46,7 +46,7 @@ export function ListScreen() {
           : `${onList.length} item${onList.length === 1 ? '' : 's'} · ${onList.length - checked.length} to buy`
 
     /** Puts what was typed on the list: a known item if there is one by that name. */
-    const add = (known: PantryItem | undefined) => {
+    const add = (known: PantryItem | null | undefined) => {
         const name = adding.trim()
         if (!name || !pantry.ready) return
         const wanted = { isInShoppingList: true, isInStock: false }
@@ -55,34 +55,55 @@ export function ListScreen() {
         setAdding('')
     }
 
+    const typed = adding.trim()
+    // Things bought before, then what was typed if it's new.
+    const suggestions: Section = {
+        key: 'suggestions',
+        data: [...suggestItems(items, typed), ...(findByName(items, typed) ? [] : [null])],
+    }
+
     return (
-        <TabScreen
+        <TabScreen<PantryItem | null, Section>
             title="list"
             summary={summary}
-            actions={
+            aside={
                 checked.length > 0 && (
-                    <Pressable
-                        accessibilityRole="button"
+                    <Button
+                        label="clear checked"
+                        look="plain"
+                        shape="inline"
+                        icon="trash"
                         onPress={() => pantry.takeOffList(checked)}
-                        style={styles.clear}
-                    >
-                        <Text style={[styles.clearText, { color: theme.onBrand }]}>
-                            clear checked
-                        </Text>
-                    </Pressable>
+                    />
                 )
             }
-        >
-            {onList.length > 0 && (
-                <View style={[styles.track, { backgroundColor: theme.line }]}>
-                    <View
-                        style={{
-                            width: `${(checked.length / onList.length) * 100}%`,
-                            backgroundColor: theme.stocked,
-                        }}
+            sections={typed ? [suggestions] : sections}
+            keyExtractor={(item) => String(item?.id ?? 'new')}
+            renderSectionHeader={({ section }) =>
+                section.title ? (
+                    <SectionTitle
+                        icon={section.icon ?? ''}
+                        title={section.title}
+                        count={section.data.length}
                     />
-                </View>
+                ) : (
+                    <View style={{ height: space.lg }} />
+                )
+            }
+            renderItem={({ item, index, section }) => (
+                <CardRow first={index === 0} last={index === section.data.length - 1}>
+                    {item && !typed ? (
+                        <ListItem
+                            item={item}
+                            onPress={() => pantry.update(item, { isInStock: !item.isInStock })}
+                        />
+                    ) : (
+                        <Suggestion item={item} typed={typed} onPress={() => add(item)} />
+                    )}
+                </CardRow>
             )}
+            ListEmptyComponent={<EmptyNote>your list is empty</EmptyNote>}
+        >
             <SearchField
                 icon="add"
                 placeholder="add to the list"
@@ -94,31 +115,16 @@ export function ListScreen() {
                 submitBehavior="submit"
                 onSubmitEditing={() => add(findByName(items, adding))}
             />
-            {adding.trim() ? (
-                <Suggestions items={items} typed={adding.trim()} onPick={add} />
-            ) : (
-                <SectionList
-                    sections={sections}
-                    keyExtractor={(item) => String(item.id)}
-                    stickySectionHeadersEnabled={false}
-                    keyboardShouldPersistTaps="handled"
-                    keyboardDismissMode="on-drag"
-                    contentInsetAdjustmentBehavior="automatic"
-                    contentContainerStyle={styles.content}
-                    refreshControl={<RefreshControl {...pullToRefresh} />}
-                    renderSectionHeader={({ section }) => (
-                        <SectionTitle>{section.title}</SectionTitle>
-                    )}
-                    renderItem={({ item, index, section }) => (
-                        <CardRow first={index === 0} last={index === section.data.length - 1}>
-                            <ListItem
-                                item={item}
-                                onPress={() => pantry.update(item, { isInStock: !item.isInStock })}
-                            />
-                        </CardRow>
-                    )}
-                    ListEmptyComponent={<EmptyNote>your list is empty</EmptyNote>}
-                />
+            {onList.length > 0 && (
+                <View style={[styles.track, { backgroundColor: theme.chip }]}>
+                    <View
+                        style={{
+                            width: `${(checked.length / onList.length) * 100}%`,
+                            borderRadius: radius.pill,
+                            backgroundColor: theme.accentFill,
+                        }}
+                    />
+                </View>
             )}
         </TabScreen>
     )
@@ -134,26 +140,19 @@ function ListItem({ item, onPress }: { item: PantryItem; onPress: () => void }) 
                 accessibilityState={{ checked: item.isInStock }}
                 accessibilityLabel={quantity ? `${item.name}, ${quantity}` : item.name}
                 onPress={onPress}
-                style={({ pressed }) => [styles.item, pressed && { opacity: 0.5 }]}
+                style={({ pressed }) => [
+                    styles.item,
+                    item.isInStock && { opacity: 0.5 },
+                    pressed && pressedStyle,
+                ]}
             >
-                <View
-                    style={[
-                        styles.ring,
-                        { borderColor: theme.ink40 },
-                        item.isInStock && {
-                            borderColor: theme.stocked,
-                            backgroundColor: theme.stocked,
-                        },
-                    ]}
-                >
-                    {item.isInStock && <Icon name="check" color="#fff" size={14} />}
-                </View>
+                <Mark fill={item.isInStock ? theme.accentFill : undefined} />
                 <Text
                     style={[
                         styles.name,
                         { color: theme.ink },
                         item.isInStock && {
-                            color: theme.ink40,
+                            color: theme.ink60,
                             textDecorationLine: 'line-through',
                         },
                     ]}
@@ -172,77 +171,47 @@ function ListItem({ item, onPress }: { item: PantryItem; onPress: () => void }) 
     )
 }
 
-interface SuggestionsProps {
-    items: PantryItem[]
+interface SuggestionProps {
+    /** Something the household has bought before, or null to add what was typed. */
+    item: PantryItem | null
     typed: string
-    /** A known item, or undefined to add what was typed. */
-    onPick: (item: PantryItem | undefined) => void
+    onPress: () => void
 }
 
-/** Things the household has bought before, and what was typed if it's new. */
-function Suggestions({ items, typed, onPick }: SuggestionsProps) {
+function Suggestion({ item, typed, onPress }: SuggestionProps) {
     const theme = useTheme()
-    const known = suggestItems(items, typed)
-    const isNew = !findByName(items, typed)
-    const rows = [...known, ...(isNew ? [undefined] : [])]
+    const waiting = item?.isInShoppingList && !item.isInStock
     return (
-        <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentInsetAdjustmentBehavior="automatic"
-            automaticallyAdjustKeyboardInsets
-            contentContainerStyle={[styles.content, { paddingTop: 14 }]}
+        <Pressable
+            accessibilityRole="button"
+            onPress={onPress}
+            style={({ pressed }) => [styles.item, pressed && pressedStyle]}
         >
-            {rows.map((item, index) => {
-                const waiting = item?.isInShoppingList && !item.isInStock
-                return (
-                    <CardRow
-                        key={item?.id ?? 'new'}
-                        first={index === 0}
-                        last={index === rows.length - 1}
-                    >
-                        <Pressable
-                            accessibilityRole="button"
-                            onPress={() => onPick(item)}
-                            style={({ pressed }) => [styles.item, pressed && { opacity: 0.5 }]}
-                        >
-                            <Icon
-                                name={waiting ? 'cart' : 'add'}
-                                color={waiting ? theme.ink40 : theme.accent}
-                            />
-                            <Text style={[styles.name, { color: theme.ink }]}>
-                                {item?.name ?? `add “${typed}”`}
-                            </Text>
-                            {waiting && <Badge>on the list</Badge>}
-                        </Pressable>
-                    </CardRow>
-                )
-            })}
-        </ScrollView>
+            <Icon name={waiting ? 'cart' : 'add'} color={waiting ? theme.ink40 : theme.accent} />
+            <Text style={[styles.name, { color: theme.ink }]}>
+                {item?.name ?? `add “${typed}”`}
+            </Text>
+            {waiting && <Badge>on the list</Badge>}
+        </Pressable>
     )
 }
 
 const styles = StyleSheet.create({
-    clear: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
-    clearText: { fontFamily: fonts.medium, fontSize: 16 },
-    track: { height: 5, flexDirection: 'row' },
-    content: { paddingHorizontal: 16, paddingBottom: 24 },
+    track: {
+        height: 8,
+        flexDirection: 'row',
+        marginTop: space.lg,
+        borderRadius: radius.pill,
+        overflow: 'hidden',
+    },
     item: {
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 14,
-        minHeight: 54,
-        paddingLeft: 16,
-        paddingRight: 8,
-        paddingVertical: 8,
+        gap: space.md,
+        minHeight: size.row,
+        paddingRight: space.sm,
+        paddingVertical: space.sm,
     },
-    ring: {
-        width: 26,
-        height: 26,
-        borderRadius: 13,
-        borderWidth: 2,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    name: { flex: 1, fontFamily: fonts.regular, fontSize: 18 },
+    name: { ...type('body', 'medium'), flex: 1 },
 })

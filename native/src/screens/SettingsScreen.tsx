@@ -1,10 +1,12 @@
 import { useClerk } from '@clerk/expo'
 import Constants from 'expo-constants'
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Alert, StyleSheet, Text, View } from 'react-native'
+import { Button } from '../components/Buttons'
+import { SettingRow } from '../components/Form'
 import { Sheet } from '../components/Sheet'
 import { useOnline } from '../lib/device'
 import { useHousehold, useUnsentChanges } from '../lib/household'
-import { fonts, useTheme } from '../theme'
+import { space, type, useTheme } from '../theme'
 
 export function SettingsScreen() {
     const theme = useTheme()
@@ -34,38 +36,31 @@ export function SettingsScreen() {
 
     const row = (label: string, value: string | null | undefined) =>
         value ? (
-            <View style={styles.row}>
-                <Text style={[styles.label, { color: theme.ink60 }]}>{label}</Text>
-                <Text selectable style={[styles.value, { color: theme.ink }]}>
+            <SettingRow label={label}>
+                <Text selectable style={[styles.value, { color: theme.ink60 }]}>
                     {value}
                 </Text>
-            </View>
+            </SettingRow>
         ) : null
 
     return (
         <Sheet title="settings">
-            <View style={[styles.card, { backgroundColor: theme.surface }]}>
+            <View style={[styles.rows, { borderColor: theme.line }]}>
                 {row('household', household?.name)}
                 {row('signed in as', user.data?.email)}
                 {row('version', Constants.expoConfig?.version)}
             </View>
             <Text style={[styles.note, { color: theme.ink60 }]}>
-                sharing your household, categories and other settings are in sous on the web for
-                now.
+                sharing your household, categories, light or dark and other settings are in sous on
+                the web for now.
             </Text>
-            <Pressable accessibilityRole="button" onPress={signOut} style={styles.signOut}>
-                <Text style={[styles.signOutText, { color: theme.alert }]}>sign out</Text>
-            </Pressable>
+            <Button label="sign out" look="danger" onPress={signOut} />
         </Sheet>
     )
 }
 
 const styles = StyleSheet.create({
-    card: { borderRadius: 18, paddingHorizontal: 16, paddingVertical: 4 },
-    row: { flexDirection: 'row', alignItems: 'center', minHeight: 52, gap: 16 },
-    label: { fontFamily: fonts.regular, fontSize: 17 },
-    value: { flex: 1, textAlign: 'right', fontFamily: fonts.medium, fontSize: 17 },
-    note: { fontFamily: fonts.regular, fontSize: 15, marginTop: 14, marginHorizontal: 4 },
-    signOut: { minHeight: 48, marginTop: 24, alignItems: 'center', justifyContent: 'center' },
-    signOutText: { fontFamily: fonts.medium, fontSize: 17 },
+    rows: { marginTop: space.md, borderBottomWidth: 1 },
+    value: { ...type('body'), flexShrink: 1, textAlign: 'right' },
+    note: { ...type('small'), marginVertical: space.xl },
 })

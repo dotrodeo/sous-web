@@ -5,7 +5,8 @@ import type { PantryItem } from '@shared/types'
 export function toSections(items: PantryItem[]) {
     return groupByCategory(items).map((group) => ({
         key: String(group.category?.id ?? 'none'),
-        title: `${group.category?.icon ?? '🗂️'}  ${group.name}`,
+        icon: group.category?.icon ?? '🗂️',
+        title: group.name,
         data: group.pantryItems,
     }))
 }

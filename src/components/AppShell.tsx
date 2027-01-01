@@ -53,7 +53,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     onClick={scrollTopIfCurrent('/settings')}
                     className="sidebar-user"
                 >
-                    <div className="avatar" style={{ width: 40, height: 40, fontSize: 16 }}>
+                    <div
+                        className="avatar"
+                        style={{ width: 40, height: 40, fontSize: 'var(--text-body)' }}
+                    >
                         {initials(user?.name, user?.email)}
                     </div>
                     <div className="meta">

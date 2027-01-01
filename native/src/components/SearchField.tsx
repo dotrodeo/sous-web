@@ -1,8 +1,8 @@
 import { useRef, type ComponentRef } from 'react'
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
-import { fonts, useTheme } from '../theme'
+import { radius, size, space, type, useTheme } from '../theme'
+import { IconButton } from './Buttons'
 import { Icon, type IconName } from './Icon'
-import { IconButton } from './Screen'
 
 interface SearchFieldProps extends TextInputProps {
     icon: IconName
@@ -54,18 +54,11 @@ const styles = StyleSheet.create({
     field: {
         flexDirection: 'row',
         alignItems: 'center',
-        height: 52,
-        marginHorizontal: 16,
-        marginTop: 14,
-        paddingLeft: 16,
-        borderWidth: 1,
-        borderRadius: 18,
+        height: size.field,
+        paddingLeft: space.xl,
+        paddingRight: space.xs,
+        borderWidth: 1.5,
+        borderRadius: radius.pill,
     },
-    input: {
-        flex: 1,
-        height: '100%',
-        paddingHorizontal: 10,
-        fontFamily: fonts.regular,
-        fontSize: 18,
-    },
+    input: { ...type('body'), flex: 1, height: '100%', paddingHorizontal: space.md },
 })

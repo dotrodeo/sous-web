@@ -1,23 +1,24 @@
 import { useSignIn } from '@clerk/expo'
-import { useRef, useState, type ComponentRef, type Ref } from 'react'
+import { useRef, useState } from 'react'
 import {
-    ActivityIndicator,
     Image,
     KeyboardAvoidingView,
     Platform,
-    Pressable,
     ScrollView,
     StyleSheet,
     Text,
-    TextInput,
-    type TextInputProps,
+    View,
+    type TextInputInstance,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Button } from '../components/Buttons'
+import { Field } from '../components/Form'
 import { useOnline } from '../lib/device'
 import icon from '../../assets/icon.png'
-import { fonts, useTheme } from '../theme'
+import { space, type, useTheme } from '../theme'
 
-type InputRef = ComponentRef<typeof TextInput>
+/** How deep the header's curve is, as in components/Screen.tsx. */
+const CURVE = 44
 
 /** 'password' is the first screen; the others wait for a code from an email. */
 type Step = 'password' | 'emailCode' | 'newDevice'
@@ -39,7 +40,7 @@ export function SignInScreen() {
     const [code, setCode] = useState('')
     const [busy, setBusy] = useState(false)
     const [message, setMessage] = useState<string | null>(null)
-    const passwordRef = useRef<InputRef>(null)
+    const passwordRef = useRef<TextInputInstance>(null)
 
     /** Throws Clerk's reason, in words for the person. */
     const check = ({ error }: Outcome) => {
@@ -117,18 +118,16 @@ export function SignInScreen() {
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
             >
-                <Text
-                    style={[
-                        styles.header,
-                        {
-                            paddingTop: insets.top + 24,
-                            backgroundColor: theme.brand,
-                            color: theme.onBrand,
-                        },
-                    ]}
-                >
-                    soupson
-                </Text>
+                <View style={[styles.header, { paddingTop: insets.top + space.xl }]}>
+                    <View style={[styles.yellow, { backgroundColor: theme.brand }]} />
+                    <View style={[styles.curve, { backgroundColor: theme.brand }]} />
+                    <Text
+                        accessibilityRole="header"
+                        style={[styles.title, { color: theme.onBrand }]}
+                    >
+                        soupson
+                    </Text>
+                </View>
                 <Image source={icon} style={styles.logo} />
 
                 {step === 'password' ? (
@@ -137,6 +136,8 @@ export function SignInScreen() {
                             sign in with your sous account
                         </Text>
                         <Field
+                            style={styles.field}
+                            autoCorrect={false}
                             value={email}
                             onChangeText={setEmail}
                             placeholder="email"
@@ -148,6 +149,8 @@ export function SignInScreen() {
                             onSubmitEditing={() => passwordRef.current?.focus()}
                         />
                         <Field
+                            style={styles.field}
+                            autoCorrect={false}
                             ref={passwordRef}
                             value={password}
                             onChangeText={setPassword}
@@ -160,16 +163,19 @@ export function SignInScreen() {
                             onSubmitEditing={withPassword}
                         />
                         <Button
+                            style={styles.button}
                             label="sign in"
                             onPress={withPassword}
                             busy={busy}
                             enabled={hasEmail && password.length > 0}
                         />
-                        <LinkButton
+                        <Button
+                            look="plain"
+                            shape="inline"
+                            style={styles.link}
                             label="email me a code instead"
                             onPress={sendCode}
-                            busy={busy}
-                            enabled={hasEmail}
+                            enabled={hasEmail && !busy}
                         />
                     </>
                 ) : (
@@ -180,6 +186,8 @@ export function SignInScreen() {
                                 : `we emailed a code to ${email.trim()}`}
                         </Text>
                         <Field
+                            style={styles.field}
+                            autoCorrect={false}
                             value={code}
                             onChangeText={setCode}
                             placeholder="code"
@@ -190,12 +198,20 @@ export function SignInScreen() {
                             autoFocus
                         />
                         <Button
+                            style={styles.button}
                             label="continue"
                             onPress={withCode}
                             busy={busy}
                             enabled={code.trim().length > 0}
                         />
-                        <LinkButton label="start over" onPress={startOver} busy={busy} />
+                        <Button
+                            label="start over"
+                            look="plain"
+                            shape="inline"
+                            style={styles.link}
+                            onPress={startOver}
+                            enabled={!busy}
+                        />
                     </>
                 )}
 
@@ -212,102 +228,26 @@ export function SignInScreen() {
     )
 }
 
-function Field(props: TextInputProps & { ref?: Ref<InputRef> }) {
-    const theme = useTheme()
-    return (
-        <TextInput
-            placeholderTextColor={theme.ink40}
-            autoCapitalize="none"
-            autoCorrect={false}
-            {...props}
-            style={[
-                styles.field,
-                { color: theme.ink, backgroundColor: theme.surface, borderColor: theme.line },
-            ]}
-        />
-    )
-}
-
-interface ButtonProps {
-    label: string
-    onPress: () => void
-    busy: boolean
-    enabled?: boolean
-}
-
-function Button({ label, onPress, busy, enabled = true }: ButtonProps) {
-    const theme = useTheme()
-    return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            disabled={!enabled || busy}
-            onPress={onPress}
-            style={[
-                styles.button,
-                { backgroundColor: theme.accentFill, opacity: enabled ? 1 : 0.4 },
-            ]}
-        >
-            {busy ? (
-                <ActivityIndicator color="#fff" />
-            ) : (
-                <Text style={styles.buttonText}>{label}</Text>
-            )}
-        </Pressable>
-    )
-}
-
-function LinkButton({ label, onPress, busy, enabled = true }: ButtonProps) {
-    const theme = useTheme()
-    return (
-        <Pressable
-            accessibilityRole="button"
-            disabled={!enabled || busy}
-            onPress={onPress}
-            style={[styles.link, { opacity: enabled ? 1 : 0.4 }]}
-        >
-            <Text style={[styles.linkText, { color: theme.accent }]}>{label}</Text>
-        </Pressable>
-    )
-}
-
 const styles = StyleSheet.create({
-    header: {
-        fontFamily: fonts.bold,
-        fontSize: 40,
-        textAlign: 'center',
-        paddingBottom: 72,
-        borderBottomLeftRadius: 40,
-        borderBottomRightRadius: 40,
-        overflow: 'hidden',
+    header: { alignItems: 'center', paddingBottom: 72 },
+    yellow: { position: 'absolute', left: 0, right: 0, top: -1000, bottom: CURVE },
+    curve: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: CURVE * 2,
+        borderRadius: '50%',
     },
+    title: type('page', 'bold'),
     logo: { width: 96, height: 96, borderRadius: 22, alignSelf: 'center', marginTop: -48 },
     text: {
-        fontFamily: fonts.regular,
-        fontSize: 17,
+        ...type('body'),
         textAlign: 'center',
-        marginTop: 20,
-        marginHorizontal: 32,
+        marginTop: space.xl,
+        marginHorizontal: space.section,
     },
-    field: {
-        fontFamily: fonts.regular,
-        fontSize: 18,
-        height: 54,
-        borderWidth: 1,
-        borderRadius: 16,
-        paddingHorizontal: 18,
-        marginTop: 14,
-        marginHorizontal: 24,
-    },
-    button: {
-        height: 54,
-        borderRadius: 27,
-        marginTop: 20,
-        marginHorizontal: 24,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    buttonText: { fontFamily: fonts.medium, fontSize: 18, color: '#fff' },
-    link: { minHeight: 44, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
-    linkText: { fontFamily: fonts.medium, fontSize: 16 },
+    field: { marginTop: space.md, marginHorizontal: space.xxl },
+    button: { marginTop: space.xl, marginHorizontal: space.xxl },
+    link: { marginTop: space.sm },
 })

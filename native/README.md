@@ -38,6 +38,9 @@ Formatting and lint run from the repository root.
 
 - `src/app/`: the routes (Expo Router), which only point at `src/screens/`. Tabs are the
   system's own (`NativeTabs`); `item` and `settings` are sheets.
+- `src/theme.ts`: the design system shared with the web app, from
+  [`shared/design`](../shared/design/README.md). Screens are made of `src/components/`; a
+  test fails if one sets its own color, font size or radius.
 - `src/lib/household.ts`: `usePantry()` has the pantry, the list and every way to change
   them. Changes go through the queue in `shared/offline.ts`, including new items, which
   have a negative id until soupi gives them one.
