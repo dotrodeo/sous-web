@@ -1,5 +1,5 @@
-import { router } from 'expo-router'
-import { useMemo, useState } from 'react'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { findByName, suggestItems } from '@shared/pantryHelper'
 import type { PantryItem } from '@shared/types'
@@ -7,7 +7,7 @@ import { Button, IconButton } from '../components/Buttons'
 import { Icon } from '../components/Icon'
 import { Badge, CardRow, Mark, SectionTitle } from '../components/Rows'
 import { EmptyNote, TabScreen } from '../components/Screen'
-import { SearchField } from '../components/SearchField'
+import { SearchField, type Field } from '../components/SearchField'
 import { usePantry } from '../lib/household'
 import { toSections } from '../lib/sections'
 import { pressedStyle, radius, size, space, type, useTheme } from '../theme'
@@ -26,6 +26,15 @@ export function ListScreen() {
     const pantry = usePantry()
     const { items } = pantry
     const [adding, setAdding] = useState('')
+    const field = useRef<Field>(null)
+
+    // The widget's add button opens the list ready to type.
+    const { add: wantsAdd } = useLocalSearchParams<{ add?: string }>()
+    useEffect(() => {
+        if (!wantsAdd || !pantry.ready) return
+        field.current?.focus()
+        router.setParams({ add: undefined })
+    }, [wantsAdd, pantry.ready])
 
     const onList = useMemo(() => items.filter((it) => it.isInShoppingList), [items])
     const sections = useMemo<Section[]>(
@@ -105,6 +114,7 @@ export function ListScreen() {
             ListEmptyComponent={<EmptyNote>your list is empty</EmptyNote>}
         >
             <SearchField
+                ref={field}
                 icon="add"
                 placeholder="add to the list"
                 value={adding}

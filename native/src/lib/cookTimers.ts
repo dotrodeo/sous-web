@@ -12,6 +12,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Alert, AppState, Linking, Platform, Vibration } from 'react-native'
 import { isRunning, type Timer } from '@shared/timers'
 import alarmSound from '../../assets/sounds/alarm.wav'
+import { onTimerButton, timerActivities } from '../outside/timerActivity'
+import { createLockScreenTimers, readTimerButton } from './lockScreenTimers'
 import { createTimers } from './timers'
 
 const CHANNEL = 'timers'
@@ -116,9 +118,30 @@ export const cookTimers = createTimers({
     isOnScreen: () => AppState.currentState !== 'background',
 })
 
+const buttons = {
+    pause: cookTimers.pause,
+    resume: cookTimers.resume,
+    more: cookTimers.addMinute,
+    stop: cookTimers.stop,
+}
+
+async function showOnLockScreen() {
+    if (!timerActivities) return
+    const lockScreen = createLockScreenTimers(timerActivities, AsyncStorage)
+    await lockScreen.load(cookTimers.get())
+    cookTimers.subscribe(() => lockScreen.sync(cookTimers.get()))
+    // Anything that changed while it was loading.
+    lockScreen.sync(cookTimers.get())
+}
+
 /** Starts them up; call once. */
 export function watchTimers() {
-    void cookTimers.load()
+    const loaded = cookTimers.load()
+    void loaded.then(showOnLockScreen).catch(() => {})
+    onTimerButton((target) => {
+        const button = readTimerButton(target)
+        if (button) void loaded.then(() => buttons[button.action](button.id))
+    })
     AppState.addEventListener('change', (state) => {
         if (state === 'active') cookTimers.check()
     })
@@ -144,6 +167,17 @@ export function useNow(running: boolean): number {
     return now
 }
 
+let openPath = '/'
+
+/** Where a tap on a timer's Lock Screen card goes: its recipe, or where the app already is
+ *  if that's the recipe or its cook mode. */
+export function timerPath(recipeId: string): string {
+    if (!recipeId) return openPath
+    return [`/recipe/${recipeId}`, `/cook/${recipeId}`].includes(openPath)
+        ? openPath
+        : `/recipe/${recipeId}`
+}
+
 /** Opens a timer's recipe when its alert is tapped, unless it's already open. */
 export function useTimerAlertTaps() {
     const response = Notifications.useLastNotificationResponse()
@@ -151,9 +185,12 @@ export function useTimerAlertTaps() {
     const id = response?.notification.request.identifier
     const path = usePathname()
     useEffect(() => {
+        openPath = path
+    }, [path])
+    useEffect(() => {
         if (recipeId == null) return
         Notifications.clearLastNotificationResponse()
-        if (path === `/recipe/${recipeId}` || path === `/cook/${recipeId}`) return
+        if (timerPath(String(recipeId)) === path) return
         router.push({ pathname: '/recipe/[id]', params: { id: String(recipeId) } })
     }, [id, recipeId, path])
 }

@@ -53,6 +53,17 @@ Formatting and lint run from the repository root.
   a notification the phone scheduled does, with the same sound (`assets/sounds/alarm.wav`,
   under iOS's 30-second limit). `app.json` turns remote notifications off: they need a paid
   Apple account, and nothing here uses them.
+- `src/outside/`: what shows outside the app, with `expo-widgets`: the timer on the Lock Screen
+  and in the Dynamic Island, and the shopping list widget. Each layout is a function marked
+  `'widget'` that iOS runs on its own, so it can use nothing but its props and `@expo/ui`
+  (`.ios.tsx`; the `.ts` beside it is for Android and the web). `src/lib/lockScreenTimers.ts`
+  keeps the Lock Screen in step with the timers, `src/lib/listWidget.ts` says what the widget
+  shows and `src/lib/outsideApp.ts` updates it. The widget shows what the app last saw.
+- `app-intents/`: "add milk to Soupson", in Swift, compiled into the app by
+  `expo-app-intents`. It hands what was said to `src/lib/siri.ts` and waits for it. If iOS had
+  closed the app, its JavaScript isn't running, so Siri opens it instead.
+- `plugins/withWidgetFonts.js`: puts Jost in the widget extension. Changing it, `app-intents/`
+  or the widgets in `app.json` needs a prebuild; changing a layout doesn't.
 - `src/lib/session.ts`: who is signed in. The app remembers the last user, so it opens
   with their saved data before Clerk has loaded, and only believes "signed out" while
   online.

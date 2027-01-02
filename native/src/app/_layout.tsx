@@ -14,6 +14,8 @@ import { CLERK_PUBLISHABLE_KEY } from '../config'
 import { queryClient, savedCopy } from '../lib/client'
 import { watchTimers } from '../lib/cookTimers'
 import { watchDevice } from '../lib/device'
+import { watchPantry } from '../lib/outsideApp'
+import { useSiriRequests } from '../lib/siri'
 import { TopNotes } from '../components/TopNotes'
 import { useSession } from '../lib/useSession'
 import { SessionProvider } from '../SessionProvider'
@@ -22,6 +24,7 @@ import { useTheme } from '../theme'
 void SplashScreen.preventAutoHideAsync()
 watchDevice()
 watchTimers()
+watchPantry(queryClient)
 
 /** A link to any other screen opens with the tabs under it, so there's a way back. */
 // eslint-disable-next-line react-refresh/only-export-components -- where Expo Router reads it
@@ -100,6 +103,12 @@ function Screens() {
                 </Stack.Protected>
             </Stack>
             {signedIn && <TopNotes />}
+            {signedIn && <SiriRequests />}
         </>
     )
+}
+
+function SiriRequests() {
+    useSiriRequests()
+    return null
 }

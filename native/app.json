@@ -79,7 +79,37 @@
             "singleShareMimeTypes": ["text/plain"]
           }
         }
-      ]
-    ]
+      ],
+      "./plugins/withWidgetFonts",
+      [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "rodeo.derek.soupson.widgets",
+          "groupIdentifier": "group.rodeo.derek.soupson",
+          "widgets": [
+            {
+              "name": "ListWidget",
+              "displayName": "shopping list",
+              "description": "what’s left to buy",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge",
+                  "accessoryRectangular"
+                ]
+              },
+              "android": null
+            }
+          ]
+        }
+      ],
+      "expo-app-intents"
+    ],
+    "experiments": {
+      "inlineModules": {
+        "watchedDirectories": ["app-intents"]
+      }
+    }
   }
 }

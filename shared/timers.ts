@@ -51,11 +51,11 @@ export function restoreTimers(saved: string | null, now = Date.now()): Timer[] {
     }
 }
 
-/** With a minute more: a finished timer runs again for that minute, and a paused one keeps
- *  it for when it resumes. */
+/** With a minute more: a finished timer runs again for that minute (also one that ended
+ *  while the app wasn't looking), and a paused one keeps it for when it resumes. */
 export function withMinuteMore(t: Timer, now = Date.now()): Timer {
     if (isPaused(t)) return { ...t, pausedRemainingMs: t.pausedRemainingMs! + 60_000 }
-    if (t.done) return { ...t, done: false, endsAt: now + 60_000 }
+    if (t.done || t.endsAt <= now) return { ...t, done: false, endsAt: now + 60_000 }
     return { ...t, endsAt: t.endsAt + 60_000 }
 }
 

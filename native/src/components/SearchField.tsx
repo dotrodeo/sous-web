@@ -1,10 +1,14 @@
-import { useRef, type ComponentRef } from 'react'
+import { useImperativeHandle, useRef, type ComponentRef, type Ref } from 'react'
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
 import { radius, size, space, type, useTheme } from '../theme'
 import { IconButton } from './Buttons'
 import { Icon, type IconName } from './Icon'
 
+/** The text field itself, to focus it. */
+export type Field = ComponentRef<typeof TextInput>
+
 interface SearchFieldProps extends TextInputProps {
+    ref?: Ref<Field>
     icon: IconName
     value: string
     onChangeText: (text: string) => void
@@ -12,6 +16,7 @@ interface SearchFieldProps extends TextInputProps {
 }
 
 export function SearchField({
+    ref,
     icon,
     value,
     onChangeText,
@@ -19,7 +24,8 @@ export function SearchField({
     ...props
 }: SearchFieldProps) {
     const theme = useTheme()
-    const input = useRef<ComponentRef<typeof TextInput>>(null)
+    const input = useRef<Field>(null)
+    useImperativeHandle(ref, () => input.current!, [])
     return (
         <View style={[styles.field, { backgroundColor: theme.surface, borderColor: theme.line }]}>
             <Icon name={icon} color={theme.ink40} />

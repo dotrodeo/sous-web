@@ -126,7 +126,9 @@ describe('timers', () => {
     })
 
     it('take another minute, even once done', () => {
-        expect(withMinuteMore(timer()).endsAt).toBe(660_000)
+        expect(withMinuteMore(timer(), 0).endsAt).toBe(660_000)
+        // Ended while the app was in the background, so not marked done yet.
+        expect(withMinuteMore(timer(), 900_000).endsAt).toBe(960_000)
         const again = withMinuteMore(timer({ done: true }), 700_000)
         expect([again.done, again.endsAt]).toEqual([false, 760_000])
         expect(withMinuteMore(pausedAt(timer(), 590_000)).pausedRemainingMs).toBe(70_000)
