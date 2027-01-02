@@ -32,10 +32,13 @@ export function JoinHouseholdScreen() {
             Alert.alert('you’re in!', `you’ve joined ${name.toLowerCase()}.`)
             router.back()
         } catch (error) {
+            const status = error instanceof ApiError ? error.status : undefined
             setProblem(
-                error instanceof ApiError && error.status === 404
+                status === 404
                     ? 'that code didn’t work. check it and try again.'
-                    : 'couldn’t join. check your connection and try again.',
+                    : status === 429
+                      ? 'that’s a lot of tries. wait a few minutes and try again.'
+                      : 'couldn’t join. check your connection and try again.',
             )
             setCode(token)
         } finally {
