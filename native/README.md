@@ -62,8 +62,9 @@ Formatting and lint run from the repository root.
 - `app-intents/`: "add milk to Soupson", in Swift, compiled into the app by
   `expo-app-intents`. It hands what was said to `src/lib/siri.ts` and waits for it. If iOS had
   closed the app, its JavaScript isn't running, so Siri opens it instead.
-- `plugins/withWidgetFonts.js`: puts Jost in the widget extension. Changing it, `app-intents/`
-  or the widgets in `app.json` needs a prebuild; changing a layout doesn't.
+- `plugins/withWidgetTarget.js`: puts Jost in the widget extension, and keeps it from clashing
+  with the share extension in the Xcode project. Changing it, `app-intents/` or the widgets in
+  `app.json` needs a prebuild; changing a layout doesn't.
 - `src/lib/session.ts`: who is signed in. The app remembers the last user, so it opens
   with their saved data before Clerk has loaded, and only believes "signed out" while
   online.

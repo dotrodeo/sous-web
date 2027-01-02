@@ -1,6 +1,8 @@
-// Adds Jost to the widget extension that expo-widgets makes: an extension can't use the
-// app's own fonts. List this before expo-widgets in app.json, because Expo runs the
-// plugins' file changes last to first.
+// Finishes the widget extension that expo-widgets makes:
+// - Adds Jost, because an extension can't use the app's own fonts.
+// - Undoes a clash with expo-sharing's extension. Each adds a file called Info.plist, the
+//   Xcode project ends up with one entry in both their groups, and Xcode won't open it.
+// List this before both of them in app.json: Expo runs the plugins' changes last to first.
 const fs = require('fs')
 const path = require('path')
 const plist = require('@expo/plist').default
@@ -35,7 +37,7 @@ function withFontResources(config) {
         const project = config.modResults
         const target = project.findTargetKey(TARGET)
         const group = project.findPBXGroupKey({ name: TARGET })
-        if (!target || !group) throw new Error(`withWidgetFonts: no ${TARGET} in the project`)
+        if (!target || !group) throw new Error(`withWidgetTarget: no ${TARGET} in the project`)
         // The target has no resources phase of its own, and without one the library would
         // put the fonts in the app instead.
         const files = names
@@ -56,4 +58,21 @@ function withFontResources(config) {
     })
 }
 
-module.exports = (config) => withFontResources(withFontFiles(config))
+/** Leaves each file in the first group that has it. Targets find theirs by path, not group. */
+function withOneGroupPerFile(config) {
+    return withXcodeProject(config, (config) => {
+        const seen = new Set()
+        for (const group of Object.values(config.modResults.hash.project.objects.PBXGroup)) {
+            // Comments are entries too, as plain strings.
+            if (!group.children) continue
+            group.children = group.children.filter(({ value }) => {
+                if (seen.has(value)) return false
+                seen.add(value)
+                return true
+            })
+        }
+        return config
+    })
+}
+
+module.exports = (config) => withOneGroupPerFile(withFontResources(withFontFiles(config)))
