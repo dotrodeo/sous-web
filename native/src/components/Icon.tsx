@@ -17,6 +17,7 @@ const ICONS = {
     link: { ios: 'arrow.up.right', android: 'open_in_new', web: 'open_in_new' },
     next: { ios: 'chevron.right', android: 'arrow_forward', web: 'arrow_forward' },
     note: { ios: 'note.text', android: 'description', web: 'description' },
+    pencil: { ios: 'pencil', android: 'edit', web: 'edit' },
     pause: { ios: 'pause.fill', android: 'pause', web: 'pause' },
     plan: { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' },
     planAdd: { ios: 'calendar.badge.plus', android: 'edit_calendar', web: 'edit_calendar' },

@@ -13,46 +13,23 @@ import {
 import { SortableList, SortableRow } from '../components/Sortable'
 import { useImportRecipe, useRecipe, useRecipeTags, useUpsertRecipe } from '../hooks/useRecipes'
 import { hasTag, isNewTag, normalizeTag, resolveTag, suggestTags } from '@shared/tags'
-import { mentionsOptional } from '@shared/recipeHelper'
-import type { RecipePatch } from '@shared/types'
+import {
+    canSaveRecipe,
+    recipeDraft,
+    recipePatch,
+    retyped,
+    textRow,
+    withImport,
+    type EditRow,
+    type RecipeDraft,
+} from '@shared/recipeEdit'
 
-interface Row {
-    id: string
-    text: string
-    /** Ingredients only (#60): doesn't count as missing when it's out of stock. */
-    optional?: boolean
-    /** The owner set `optional` by hand; until then it follows the text ("…, optional"). */
-    optionalSet?: boolean
-}
-
-/** An ingredient row; optional follows the text unless the saved flag disagrees with it. */
-const ingredientRow = (id: string, text: string, optional?: boolean): Row => {
-    const detected = mentionsOptional(text)
-    return {
-        id,
-        text,
-        optional: optional ?? detected,
-        optionalSet: optional != null && optional !== detected,
-    }
-}
-
-const describeIngredient = (row: Row) => row.text.trim() || 'blank ingredient'
+const describeIngredient = (row: EditRow) => row.text.trim() || 'blank ingredient'
 /** A step for the drag handle's label and screen-reader announcements. */
-const describeStep = (row: Row) => {
+const describeStep = (row: EditRow) => {
     const text = row.text.trim()
     if (!text) return 'blank step'
     return text.length > 40 ? `step “${text.slice(0, 40)}…”` : `step “${text}”`
-}
-
-interface FormInitial {
-    name: string
-    prep: string
-    cook: string
-    servings: string
-    ingredients: Row[]
-    instructions: Row[]
-    notes: string
-    tags: string[]
 }
 
 /** Loads the recipe (edit) or seeds an empty form (new), then key-remounts the
@@ -63,22 +40,7 @@ export function RecipeEditPage() {
     const { data: recipe, isLoading } = useRecipe(recipeId)
 
     if (recipeId == null) {
-        return (
-            <RecipeEditForm
-                key="new"
-                recipeId={undefined}
-                initial={{
-                    name: '',
-                    prep: '',
-                    cook: '',
-                    servings: '',
-                    ingredients: [{ id: 'ing0', text: '' }],
-                    instructions: [{ id: 'ins0', text: '' }],
-                    notes: '',
-                    tags: [],
-                }}
-            />
-        )
+        return <RecipeEditForm key="new" recipeId={undefined} initial={recipeDraft()} />
     }
 
     if (!recipe) {
@@ -91,27 +53,7 @@ export function RecipeEditPage() {
         )
     }
 
-    return (
-        <RecipeEditForm
-            key={recipe.id}
-            recipeId={recipe.id}
-            initial={{
-                name: recipe.name,
-                prep: recipe.prepTime ?? '',
-                cook: recipe.cookTime ?? '',
-                servings: recipe.servings ?? '',
-                ingredients: (recipe.ingredients ?? []).map((i, n) =>
-                    ingredientRow(`ing${n}`, i.sentence, i.optional),
-                ),
-                instructions: (recipe.instructions ?? []).map((t, n) => ({
-                    id: `ins${n}`,
-                    text: t,
-                })),
-                notes: recipe.notes ?? '',
-                tags: (recipe.tags ?? []).map((t) => t.name),
-            }}
-        />
-    )
+    return <RecipeEditForm key={recipe.id} recipeId={recipe.id} initial={recipeDraft(recipe)} />
 }
 
 function RecipeEditForm({
@@ -119,13 +61,11 @@ function RecipeEditForm({
     initial,
 }: {
     recipeId: number | undefined
-    initial: FormInitial
+    initial: RecipeDraft
 }) {
     const navigate = useNavigate()
     const upsertRecipe = useUpsertRecipe()
     const importRecipe = useImportRecipe()
-    const seq = useRef(100)
-    const nextId = (p: string) => `${p}${seq.current++}`
 
     const isNew = recipeId == null
     const title = isNew ? 'new recipe' : 'edit recipe'
@@ -134,16 +74,12 @@ function RecipeEditForm({
     const [prep, setPrep] = useState(initial.prep)
     const [cook, setCook] = useState(initial.cook)
     const [servings, setServings] = useState(initial.servings)
-    const [ingredients, setIngredients] = useState<Row[]>(
-        initial.ingredients.length ? initial.ingredients : [{ id: 'ing0', text: '' }],
-    )
-    const [instructions, setInstructions] = useState<Row[]>(
-        initial.instructions.length ? initial.instructions : [{ id: 'ins0', text: '' }],
-    )
+    const [ingredients, setIngredients] = useState(initial.ingredients)
+    const [instructions, setInstructions] = useState(initial.instructions)
     const [notes, setNotes] = useState(initial.notes)
     /** A new recipe's imported page, saved as its source. */
-    const [source, setSource] = useState<string | null>(null)
-    const [tags, setTags] = useState<string[]>(initial.tags)
+    const [source, setSource] = useState(initial.source)
+    const [tags, setTags] = useState(initial.tags)
     /** Phones: the ingredient whose ⋯ menu (optional toggle) is open. */
     const [optMenu, setOptMenu] = useState<string | null>(null)
     useEffect(() => {
@@ -188,10 +124,18 @@ function RecipeEditForm({
     const [importUrl, setImportUrl] = useState('')
     const [importError, setImportError] = useState('')
 
-    // A recipe needs a name and at least one ingredient (empty rows are dropped
-    // on save, so a blank ingredient list must not be saveable).
-    const hasIngredient = ingredients.some((i) => i.text.trim().length > 0)
-    const canSave = name.trim().length > 0 && hasIngredient
+    const draft: RecipeDraft = {
+        name,
+        prep,
+        cook,
+        servings,
+        ingredients,
+        instructions,
+        notes,
+        tags,
+        source,
+    }
+    const canSave = canSaveRecipe(draft)
 
     /** Adds a tag, reusing the household's spelling when it already exists. */
     const addTag = (raw: string) => {
@@ -215,21 +159,7 @@ function RecipeEditForm({
 
     const save = async () => {
         if (!canSave) throw new Error('nothing to save')
-        const patch: RecipePatch = {
-            ...(recipeId != null ? { id: recipeId } : {}),
-            name: name.trim(),
-            prepTime: prep.trim(),
-            cookTime: cook.trim(),
-            servings: servings.trim(),
-            ingredients: ingredients
-                .filter((i) => i.text.trim())
-                .map((i) => ({ sentence: i.text.trim(), optional: !!i.optional })),
-            instructions: instructions.map((i) => i.text.trim()).filter(Boolean),
-            notes: notes.trim() || null,
-            tags: tags.map((t) => ({ name: t })),
-            ...(source ? { source } : {}),
-        }
-        return upsertRecipe.mutateAsync(patch)
+        return upsertRecipe.mutateAsync(recipePatch(draft, recipeId))
     }
 
     const runImport = () => {
@@ -247,28 +177,15 @@ function RecipeEditForm({
                     )
                     return
                 }
-                if (data.name) setName(data.name)
-                if (data.prepTime) setPrep(data.prepTime)
-                if (data.cookTime) setCook(data.cookTime)
-                if (data.servings) setServings(data.servings)
-                if (data.ingredients?.length) {
-                    const optional = new Set(data.optionalIngredients ?? [])
-                    setIngredients(
-                        data.ingredients.map((t, i) =>
-                            // An "Optional:" section marks its lines; others go by their text.
-                            ingredientRow(nextId('ing'), t, optional.has(i) ? true : undefined),
-                        ),
-                    )
-                }
-                // Keep anything already typed in the notes.
-                if (data.notes)
-                    setNotes((prev) =>
-                        prev.trim() ? `${prev.trim()}\n${data.notes}` : data.notes!,
-                    )
-                if (data.instructions?.length) {
-                    setInstructions(data.instructions.map((t) => ({ id: nextId('ins'), text: t })))
-                }
-                setSource(data.source || url)
+                const filled = withImport(draft, data, url)
+                setName(filled.name)
+                setPrep(filled.prep)
+                setCook(filled.cook)
+                setServings(filled.servings)
+                setIngredients(filled.ingredients)
+                setInstructions(filled.instructions)
+                setNotes(filled.notes)
+                setSource(filled.source)
                 setImportOpen(false)
                 setImportUrl('')
             },
@@ -383,18 +300,9 @@ function RecipeEditForm({
                                             onChange={(e) =>
                                                 setIngredients((prev) =>
                                                     prev.map((x) =>
-                                                        x.id !== row.id
-                                                            ? x
-                                                            : {
-                                                                  ...x,
-                                                                  text: e.target.value,
-                                                                  // Follows the text until set by hand.
-                                                                  optional: x.optionalSet
-                                                                      ? x.optional
-                                                                      : mentionsOptional(
-                                                                            e.target.value,
-                                                                        ),
-                                                              },
+                                                        x.id === row.id
+                                                            ? retyped(x, e.target.value)
+                                                            : x,
                                                     ),
                                                 )
                                             }
@@ -486,9 +394,7 @@ function RecipeEditForm({
                         <button
                             type="button"
                             className="btn-dashed"
-                            onClick={() =>
-                                setIngredients((prev) => [...prev, { id: nextId('ing'), text: '' }])
-                            }
+                            onClick={() => setIngredients((prev) => [...prev, textRow()])}
                         >
                             <PlusIcon size={18} />
                             add ingredient
@@ -545,12 +451,7 @@ function RecipeEditForm({
                         <button
                             type="button"
                             className="btn-dashed"
-                            onClick={() =>
-                                setInstructions((prev) => [
-                                    ...prev,
-                                    { id: nextId('ins'), text: '' },
-                                ])
-                            }
+                            onClick={() => setInstructions((prev) => [...prev, textRow()])}
                         >
                             <PlusIcon size={18} />
                             add instruction

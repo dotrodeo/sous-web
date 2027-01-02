@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { findRecipes, recipeRows, tagsInUse, type RecipeRow } from '@shared/recipeList'
 import { madeAgo, readiness, type RecipeSort } from '@shared/recipeSort'
-import { Button } from '../components/Buttons'
+import { Button, RoundButton } from '../components/Buttons'
 import { Chip, Rail } from '../components/Form'
 import { Badge, CardRow, Dot } from '../components/Rows'
 import { EmptyNote, TabScreen } from '../components/Screen'
@@ -41,6 +41,15 @@ export function RecipesScreen() {
         <TabScreen<FoundRecipe, { data: FoundRecipe[] }>
             title="recipes"
             summary={summary}
+            actions={
+                query.data && (
+                    <RoundButton
+                        icon="add"
+                        label="add a recipe"
+                        onPress={() => router.push('/recipe-edit')}
+                    />
+                )
+            }
             aside={
                 recipes.length > 1 && (
                     <Button
@@ -63,7 +72,7 @@ export function RecipesScreen() {
                 <EmptyNote query={query}>
                     {recipes.length
                         ? 'no recipes match. try another word, or fewer tags.'
-                        : 'no recipes yet. add one in sous on the web.'}
+                        : 'no recipes yet. tap + to add one.'}
                 </EmptyNote>
             }
         >

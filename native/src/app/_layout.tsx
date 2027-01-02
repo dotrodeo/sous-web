@@ -23,6 +23,10 @@ void SplashScreen.preventAutoHideAsync()
 watchDevice()
 watchTimers()
 
+/** A link to any other screen opens with the tabs under it, so there's a way back. */
+// eslint-disable-next-line react-refresh/only-export-components -- where Expo Router reads it
+export const unstable_settings = { anchor: '(tabs)' }
+
 export default function RootLayout() {
     return (
         <ClerkProvider
@@ -85,6 +89,7 @@ function Screens() {
                     <Stack.Screen name="item" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="made" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="match" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="recipe-edit" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="plan-add" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="plan-day" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="plan-shop" options={{ presentation: 'modal' }} />

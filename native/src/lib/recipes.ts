@@ -8,7 +8,13 @@ import {
     recipeService,
     swapGroupService,
 } from '@shared/services'
-import type { IngredientLink, Recipe, RecipeCompletion, SwapGroup } from '@shared/types'
+import type {
+    IngredientLink,
+    Recipe,
+    RecipeCompletion,
+    RecipePatch,
+    SwapGroup,
+} from '@shared/types'
 import { api } from './client'
 import { useHousehold, usePantry } from './household'
 
@@ -67,6 +73,21 @@ export function useRecipe(id: number, scaleIndex: number) {
     return { query, recipe, ingredients, pantry, swapGroups }
 }
 
+/** The names of the household's tags, A to Z. */
+export function useTags(): string[] {
+    const householdId = useHousehold().household?.id
+    const query = useQuery({
+        queryKey: ['recipeTags', householdId],
+        enabled: householdId != null,
+        staleTime,
+        queryFn: () => recipeService.tags(api, householdId!),
+    })
+    return useMemo(
+        () => (query.data ?? []).map((t) => t.name).sort((a, b) => a.localeCompare(b)),
+        [query.data],
+    )
+}
+
 /** Changes to recipes and how they match. They need a connection: unlike list changes,
  *  they aren't all safe to send twice. */
 export function useRecipeChanges() {
@@ -84,6 +105,17 @@ export function useRecipeChanges() {
     }
 
     return {
+        /** Reads the recipe on a web page, to fill in the form. */
+        read: (url: string) => recipeService.import(api, householdId!, url),
+        async save(patch: RecipePatch) {
+            const recipe = await recipeService.upsert(api, householdId!, patch)
+            await reload('recipes', 'recipeTags', 'plan')
+            return recipe
+        },
+        async remove(id: number) {
+            await recipeService.remove(api, householdId!, id)
+            await reload('recipes', 'plan')
+        },
         async made(completion: RecipeCompletion) {
             await recipeService.complete(api, householdId!, completion.recipeId, completion)
             await reload('recipes', 'pantry', 'plan')

@@ -58,14 +58,22 @@ export function RecipeScreen() {
             title={recipe.name}
             summary={history}
             actions={
-                <RoundButton
-                    icon="planAdd"
-                    label="add to plan"
-                    kind="surface"
-                    onPress={() =>
-                        router.push({ pathname: '/plan-day', params: { kind: 'recipe', id } })
-                    }
-                />
+                <>
+                    <RoundButton
+                        icon="pencil"
+                        label="edit recipe"
+                        kind="surface"
+                        onPress={() => router.push({ pathname: '/recipe-edit', params: { id } })}
+                    />
+                    <RoundButton
+                        icon="planAdd"
+                        label="add to plan"
+                        kind="surface"
+                        onPress={() =>
+                            router.push({ pathname: '/plan-day', params: { kind: 'recipe', id } })
+                        }
+                    />
+                </>
             }
         >
             <View style={styles.buttons}>

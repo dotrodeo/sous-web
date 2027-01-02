@@ -38,6 +38,9 @@ Formatting and lint run from the repository root.
 
 - `src/app/`: the routes (Expo Router), which only point at `src/screens/`. Tabs are the
   system's own (`NativeTabs`); `recipe` and `cook` cover the tabs, and the rest are sheets.
+  `+native-intent.ts` sends a link shared from another app to the recipe form. The share
+  button itself is a second target that `expo-sharing` adds (`app.json`), so changing it needs
+  a prebuild.
 - `src/theme.ts`: the design system shared with the web app, from
   [`shared/design`](../shared/design/README.md). Screens are made of `src/components/`; a
   test fails if one sets its own color, font size or radius.
