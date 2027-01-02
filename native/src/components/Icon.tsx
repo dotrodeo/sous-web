@@ -22,6 +22,7 @@ const ICONS = {
     expiring: { ios: 'calendar.badge.exclamationmark', android: 'event_busy', web: 'event_busy' },
     grip: { ios: 'line.3.horizontal', android: 'drag_handle', web: 'drag_handle' },
     join: { ios: 'qrcode.viewfinder', android: 'qr_code_scanner', web: 'qr_code_scanner' },
+    leave: { ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' },
     link: { ios: 'arrow.up.right', android: 'open_in_new', web: 'open_in_new' },
     match: { ios: 'link', android: 'link', web: 'link' },
     next: { ios: 'chevron.right', android: 'arrow_forward', web: 'arrow_forward' },

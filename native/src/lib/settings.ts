@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { householdService, pantryService, swapGroupService } from '@shared/services'
 import type { ItemCategoryPatch, Pantry, SwapGroupPatch } from '@shared/types'
+import { fetchUser, resolveHousehold } from '@shared/user'
 import { api } from './client'
 import { useHousehold, usePantry, useReload } from './household'
 
@@ -54,6 +55,16 @@ export function useSettingsChanges() {
             const { name } = await householdService.join(api, householdId!, code)
             await queryClient.invalidateQueries({ queryKey: ['user'] })
             return name
+        },
+        /** Leaves the household, and resolves to the name of the one the user is in now. */
+        async leave() {
+            await householdService.leave(api, householdId!)
+            const user = await queryClient.fetchQuery({
+                queryKey: ['user'],
+                queryFn: () => fetchUser(api),
+                staleTime: 0,
+            })
+            return resolveHousehold(user)?.name ?? 'your household'
         },
     }
 }

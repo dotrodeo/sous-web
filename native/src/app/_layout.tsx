@@ -105,6 +105,7 @@ function Screens() {
                     <Stack.Screen name="swap" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="share-household" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="join-household" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
                 </Stack.Protected>
                 <Stack.Protected guard={!signedIn}>
                     <Stack.Screen name="sign-in" />

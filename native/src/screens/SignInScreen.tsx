@@ -1,5 +1,4 @@
-import { useSignIn } from '@clerk/expo'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import {
     Image,
     KeyboardAvoidingView,
@@ -12,103 +11,55 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button } from '../components/Buttons'
-import { Field } from '../components/Form'
+import { Field, Segmented } from '../components/Form'
 import { useOnline } from '../lib/device'
+import { useSignInSteps } from '../lib/signIn'
 import icon from '../../assets/icon.png'
 import { space, type, useTheme } from '../theme'
 
 /** How deep the header's curve is, as in components/Screen.tsx. */
 const CURVE = 44
 
-/** 'password' is the first screen; the others wait for a code from an email. */
-type Step = 'password' | 'emailCode' | 'newDevice'
-
-interface Outcome {
-    error: { message: string; longMessage?: string; code?: string } | null
+/** What to do with the code each step emailed. */
+const WORDS = {
+    emailCode: (email: string) => `we emailed a code to ${email}`,
+    newDevice: () => 'this phone is new to your account, so we emailed you a code',
+    newEmail: (email: string) => `we emailed a code to ${email}, to check that it’s yours`,
+    reset: (email: string) => `we emailed a code to ${email}. type it, and a new password`,
 }
 
-/** Sign in with a Soupson account. New accounts and forgotten passwords are still done in
- *  the web app; an emailed code works for accounts without a password. */
+/** Sign in with a Soupson account, create one, or reset its password (lib/signIn.ts). */
 export function SignInScreen() {
-    const { signIn } = useSignIn()
+    const steps = useSignInSteps()
+    const { step, form, set, busy, message } = steps
     const online = useOnline()
     const insets = useSafeAreaInsets()
     const theme = useTheme()
-    const [step, setStep] = useState<Step>('password')
-    const [email, setEmail] = useState('')
-    const [password, setPassword] = useState('')
-    const [code, setCode] = useState('')
-    const [busy, setBusy] = useState(false)
-    const [message, setMessage] = useState<string | null>(null)
+    const emailRef = useRef<TextInputInstance>(null)
     const passwordRef = useRef<TextInputInstance>(null)
 
-    /** Throws Clerk's reason, in words for the person. */
-    const check = ({ error }: Outcome) => {
-        if (!error) return
-        if (error.code === 'network_error') {
-            throw new Error('can’t reach sign-in. check your connection and try again.')
-        }
-        throw new Error(error.longMessage ?? error.message)
-    }
+    const signUp = step === 'signUp'
+    const hasEmail = /.+@.+\..+/.test(form.email.trim())
+    const hasPassword = form.password.length > 0
+    const canStart = hasEmail && hasPassword && (!signUp || form.name.trim() !== '')
+    const submit = signUp ? steps.createAccount : steps.withPassword
 
-    const run = (action: () => Promise<void>) => async () => {
-        if (busy) return
-        setBusy(true)
-        setMessage(null)
-        try {
-            await action()
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'something went wrong. try again.')
-        } finally {
-            setBusy(false)
-        }
-    }
-
-    /** Signs in if Clerk is satisfied, or asks for what it still needs. */
-    const finish = async () => {
-        if (signIn.status === 'complete') {
-            check(await signIn.finalize())
-            return
-        }
-        const canEmail = signIn.supportedSecondFactors.some((f) => f.strategy === 'email_code')
-        const needsMore =
-            signIn.status === 'needs_client_trust' || signIn.status === 'needs_second_factor'
-        if (needsMore && canEmail && step !== 'newDevice') {
-            check(await signIn.mfa.sendEmailCode())
-            setCode('')
-            setStep('newDevice')
-            return
-        }
-        throw new Error('this account needs a sign-in step soupson doesn’t have yet.')
-    }
-
-    const withPassword = run(async () => {
-        check(await signIn.password({ emailAddress: email.trim(), password }))
-        await finish()
-    })
-
-    const sendCode = run(async () => {
-        check(await signIn.emailCode.sendCode({ emailAddress: email.trim() }))
-        setCode('')
-        setStep('emailCode')
-    })
-
-    const withCode = run(async () => {
-        const entered = { code: code.trim() }
-        check(
-            step === 'newDevice'
-                ? await signIn.mfa.verifyEmailCode(entered)
-                : await signIn.emailCode.verifyCode(entered),
-        )
-        await finish()
-    })
-
-    const startOver = run(async () => {
-        await signIn.reset()
-        setStep('password')
-    })
-
-    const hasEmail = email.includes('@')
+    const password = (isNew: boolean, onSubmit: () => void) => (
+        <Field
+            style={styles.field}
+            autoCorrect={false}
+            ref={passwordRef}
+            value={form.password}
+            onChangeText={(text) => set({ password: text })}
+            placeholder={step === 'reset' ? 'new password' : 'password'}
+            accessibilityLabel={step === 'reset' ? 'new password' : 'password'}
+            secureTextEntry
+            textContentType={isNew ? 'newPassword' : 'password'}
+            autoComplete={isNew ? 'new-password' : 'current-password'}
+            returnKeyType="go"
+            onSubmitEditing={onSubmit}
+        />
+    )
     return (
         <KeyboardAvoidingView
             style={{ flex: 1, backgroundColor: theme.canvas }}
@@ -130,16 +81,39 @@ export function SignInScreen() {
                 </View>
                 <Image source={icon} style={styles.logo} />
 
-                {step === 'password' ? (
+                {step === 'signIn' || step === 'signUp' ? (
                     <>
-                        <Text style={[styles.text, { color: theme.ink60 }]}>
-                            sign in with your soupson account
-                        </Text>
+                        <View style={styles.choice}>
+                            <Segmented
+                                fill
+                                options={['sign in', 'create account']}
+                                value={signUp ? 'create account' : 'sign in'}
+                                onChange={(choice) =>
+                                    steps.start(choice === 'sign in' ? 'signIn' : 'signUp')
+                                }
+                            />
+                        </View>
+                        {signUp && (
+                            <Field
+                                style={styles.field}
+                                autoCorrect={false}
+                                value={form.name}
+                                onChangeText={(name) => set({ name })}
+                                placeholder="your name"
+                                accessibilityLabel="your name"
+                                autoCapitalize="words"
+                                textContentType="name"
+                                autoComplete="name"
+                                returnKeyType="next"
+                                onSubmitEditing={() => emailRef.current?.focus()}
+                            />
+                        )}
                         <Field
                             style={styles.field}
                             autoCorrect={false}
-                            value={email}
-                            onChangeText={setEmail}
+                            ref={emailRef}
+                            value={form.email}
+                            onChangeText={(email) => set({ email })}
                             placeholder="email"
                             accessibilityLabel="email"
                             keyboardType="email-address"
@@ -148,48 +122,45 @@ export function SignInScreen() {
                             returnKeyType="next"
                             onSubmitEditing={() => passwordRef.current?.focus()}
                         />
-                        <Field
-                            style={styles.field}
-                            autoCorrect={false}
-                            ref={passwordRef}
-                            value={password}
-                            onChangeText={setPassword}
-                            placeholder="password"
-                            accessibilityLabel="password"
-                            secureTextEntry
-                            textContentType="password"
-                            autoComplete="current-password"
-                            returnKeyType="go"
-                            onSubmitEditing={withPassword}
-                        />
+                        {password(signUp, () => void (canStart && submit()))}
                         <Button
                             style={styles.button}
-                            label="sign in"
-                            onPress={withPassword}
+                            label={signUp ? 'create account' : 'sign in'}
+                            onPress={submit}
                             busy={busy}
-                            enabled={hasEmail && password.length > 0}
+                            enabled={canStart}
                         />
-                        <Button
-                            look="plain"
-                            shape="inline"
-                            style={styles.link}
-                            label="email me a code instead"
-                            onPress={sendCode}
-                            enabled={hasEmail && !busy}
-                        />
+                        {!signUp && (
+                            <>
+                                <Button
+                                    look="plain"
+                                    shape="inline"
+                                    style={styles.link}
+                                    label="email me a code instead"
+                                    onPress={steps.emailCode}
+                                    enabled={hasEmail && !busy}
+                                />
+                                <Button
+                                    look="plain"
+                                    shape="inline"
+                                    style={styles.link}
+                                    label="i forgot my password"
+                                    onPress={steps.forgotPassword}
+                                    enabled={hasEmail && !busy}
+                                />
+                            </>
+                        )}
                     </>
                 ) : (
                     <>
                         <Text style={[styles.text, { color: theme.ink60 }]}>
-                            {step === 'newDevice'
-                                ? 'this phone is new to your account, so we emailed you a code'
-                                : `we emailed a code to ${email.trim()}`}
+                            {WORDS[step](form.email.trim())}
                         </Text>
                         <Field
                             style={styles.field}
                             autoCorrect={false}
-                            value={code}
-                            onChangeText={setCode}
+                            value={form.code}
+                            onChangeText={(code) => set({ code })}
                             placeholder="code"
                             accessibilityLabel="code from the email"
                             keyboardType="number-pad"
@@ -197,19 +168,30 @@ export function SignInScreen() {
                             autoComplete="one-time-code"
                             autoFocus
                         />
+                        {step === 'reset' && password(true, steps.withCode)}
                         <Button
                             style={styles.button}
                             label="continue"
-                            onPress={withCode}
+                            onPress={steps.withCode}
                             busy={busy}
-                            enabled={code.trim().length > 0}
+                            enabled={
+                                form.code.trim().length > 0 && (step !== 'reset' || hasPassword)
+                            }
+                        />
+                        <Button
+                            label="send another code"
+                            look="plain"
+                            shape="inline"
+                            style={styles.link}
+                            onPress={steps.sendAgain}
+                            enabled={!busy}
                         />
                         <Button
                             label="start over"
                             look="plain"
                             shape="inline"
                             style={styles.link}
-                            onPress={startOver}
+                            onPress={steps.startOver}
                             enabled={!busy}
                         />
                     </>
@@ -220,7 +202,7 @@ export function SignInScreen() {
                         accessibilityLiveRegion="polite"
                         style={[styles.text, { color: message ? theme.alert : theme.ink60 }]}
                     >
-                        {message ?? 'you’re offline. signing in needs a connection the first time.'}
+                        {message ?? 'you’re offline. signing in needs a connection.'}
                     </Text>
                 )}
             </ScrollView>
@@ -247,6 +229,7 @@ const styles = StyleSheet.create({
         marginTop: space.xl,
         marginHorizontal: space.section,
     },
+    choice: { marginTop: space.xl, marginHorizontal: space.xxl },
     field: { marginTop: space.md, marginHorizontal: space.xxl },
     button: { marginTop: space.xl, marginHorizontal: space.xxl },
     link: { marginTop: space.sm },
