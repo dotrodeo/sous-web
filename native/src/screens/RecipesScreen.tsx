@@ -1,17 +1,17 @@
 import { router } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { findRecipes, recipeRows, tagsInUse, type RecipeRow } from '@shared/recipeList'
 import { madeAgo, readiness, type RecipeSort } from '@shared/recipeSort'
 import { Button } from '../components/Buttons'
-import { Chip } from '../components/Form'
-import { Badge, CardRow } from '../components/Rows'
+import { Chip, Rail } from '../components/Form'
+import { Badge, CardRow, Dot } from '../components/Rows'
 import { EmptyNote, TabScreen } from '../components/Screen'
 import { SearchField } from '../components/SearchField'
 import { usePantry } from '../lib/household'
 import { useRecipes } from '../lib/recipes'
 import { useRecipeSort } from '../lib/recipeSort'
-import { pressedStyle, radius, size, space, type, useTheme } from '../theme'
+import { pressedStyle, size, space, type, useTheme } from '../theme'
 
 type FoundRecipe = RecipeRow & { via: string }
 
@@ -76,29 +76,25 @@ export function RecipesScreen() {
                 returnKeyType="search"
             />
             {allTags.length > 0 && (
-                <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    keyboardShouldPersistTaps="handled"
-                    style={styles.rail}
-                    contentContainerStyle={styles.tags}
-                >
-                    {allTags.map((tag) => (
-                        <Chip
-                            key={tag}
-                            multiple
-                            label={tag}
-                            selected={tags.includes(tag)}
-                            onPress={() =>
-                                setTags((now) =>
-                                    now.includes(tag)
-                                        ? now.filter((t) => t !== tag)
-                                        : [...now, tag],
-                                )
-                            }
-                        />
-                    ))}
-                </ScrollView>
+                <View style={{ marginTop: space.md }}>
+                    <Rail>
+                        {allTags.map((tag) => (
+                            <Chip
+                                key={tag}
+                                multiple
+                                label={tag}
+                                selected={tags.includes(tag)}
+                                onPress={() =>
+                                    setTags((now) =>
+                                        now.includes(tag)
+                                            ? now.filter((t) => t !== tag)
+                                            : [...now, tag],
+                                    )
+                                }
+                            />
+                        ))}
+                    </Rail>
+                </View>
             )}
             <View style={{ height: space.lg }} />
         </TabScreen>
@@ -108,7 +104,6 @@ export function RecipesScreen() {
 function Row({ row, sort }: { row: FoundRecipe; sort: RecipeSort }) {
     const theme = useTheme()
     const { recipe, have, need, via } = row
-    const color = [theme.stocked, theme.partial, theme.out][readiness(row)]
     const history =
         sort === 'popular'
             ? row.timesMade
@@ -125,7 +120,7 @@ function Row({ row, sort }: { row: FoundRecipe; sort: RecipeSort }) {
             onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })}
             style={({ pressed }) => [styles.row, pressed && pressedStyle]}
         >
-            <View style={[styles.dot, { backgroundColor: color }]} />
+            <Dot readiness={readiness(row)} />
             <View style={{ flex: 1 }}>
                 <Text style={[styles.name, { color: theme.ink }]}>{recipe.name}</Text>
                 {detail !== '' && (
@@ -138,9 +133,6 @@ function Row({ row, sort }: { row: FoundRecipe; sort: RecipeSort }) {
 }
 
 const styles = StyleSheet.create({
-    // Runs to the edges of the screen, past the page's padding.
-    rail: { marginHorizontal: -space.lg, marginTop: space.md },
-    tags: { gap: space.sm, paddingHorizontal: space.lg },
     row: {
         flex: 1,
         flexDirection: 'row',
@@ -150,7 +142,6 @@ const styles = StyleSheet.create({
         paddingVertical: space.md,
         paddingRight: space.md,
     },
-    dot: { width: 18, height: 18, borderRadius: radius.pill },
     name: type('body', 'medium'),
     detail: type('small'),
 })

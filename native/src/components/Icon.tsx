@@ -18,6 +18,8 @@ const ICONS = {
     next: { ios: 'chevron.right', android: 'arrow_forward', web: 'arrow_forward' },
     note: { ios: 'note.text', android: 'description', web: 'description' },
     pause: { ios: 'pause.fill', android: 'pause', web: 'pause' },
+    plan: { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' },
+    planAdd: { ios: 'calendar.badge.plus', android: 'edit_calendar', web: 'edit_calendar' },
     search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
     sort: { ios: 'arrow.up.arrow.down', android: 'swap_vert', web: 'swap_vert' },
     staple: { ios: 'repeat', android: 'repeat', web: 'repeat' },

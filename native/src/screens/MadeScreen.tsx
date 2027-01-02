@@ -7,7 +7,9 @@ import type { Rating } from '@shared/types'
 import { Field, Label } from '../components/Form'
 import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheet'
-import { useRecipe, useRecipeChanges, useSaveAndClose } from '../lib/recipes'
+import { UsageRow } from '../components/UsageRow'
+import { useRecipe, useRecipeChanges } from '../lib/recipes'
+import { useSave } from '../lib/useSave'
 import { pressedStyle, radius, size, space, type, useTheme } from '../theme'
 
 /** "I made this": what it used up, so the pantry and the list stay right. */
@@ -17,7 +19,7 @@ export function MadeScreen() {
     const id = Number(params.id)
     const { recipe, ingredients } = useRecipe(id, Number(params.scale ?? DEFAULT_STEP))
     const { made } = useRecipeChanges()
-    const { saving, save } = useSaveAndClose()
+    const { saving, save } = useSave()
     const [rating, setRating] = useState<Rating>()
     const [note, setNote] = useState('')
     const [usage, setUsage] = useState<Usage>({})
@@ -84,30 +86,14 @@ export function MadeScreen() {
                 <>
                     <Label>running low or used up?</Label>
                     {used.map(({ m, item }) => (
-                        <View
+                        <UsageRow
                             key={m.ingredient.id}
-                            style={[styles.used, { borderColor: theme.line }]}
-                        >
-                            <View style={{ flex: 1 }}>
-                                <Text style={[type('body'), { color: theme.ink }]}>
-                                    {lineOf.get(m.ingredient.id)}
-                                </Text>
-                                {m.swap && (
-                                    <Text style={[type('small'), { color: theme.ink60 }]}>
-                                        using {item.name}
-                                    </Text>
-                                )}
-                            </View>
-                            {(['low', 'out'] as const).map((value) => (
-                                <UsagePill
-                                    key={value}
-                                    value={value}
-                                    name={item.name}
-                                    on={usage[item.id] === value}
-                                    onPress={() => setUsage((u) => toggleUsage(u, item.id, value))}
-                                />
-                            ))}
-                        </View>
+                            name={item.name}
+                            line={lineOf.get(m.ingredient.id)}
+                            hint={m.swap ? `using ${item.name}` : undefined}
+                            usage={usage[item.id]}
+                            onToggle={(value) => setUsage((u) => toggleUsage(u, item.id, value))}
+                        />
                     ))}
                     <Text style={[styles.hint, { color: theme.ink60 }]}>
                         staples you’ve used up go on your shopping list.
@@ -115,38 +101,6 @@ export function MadeScreen() {
                 </>
             )}
         </Sheet>
-    )
-}
-
-interface UsagePillProps {
-    value: 'low' | 'out'
-    name: string
-    on: boolean
-    onPress: () => void
-}
-
-function UsagePill({ value, name, on, onPress }: UsagePillProps) {
-    const theme = useTheme()
-    const label = value === 'low' ? 'low' : 'used up'
-    const [fill, color] = !on
-        ? [theme.chip, theme.ink60]
-        : value === 'low'
-          ? [theme.partial, theme.onBrand]
-          : [theme.alertSoft, theme.alert]
-    return (
-        <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: on }}
-            accessibilityLabel={`${name} is ${label}`}
-            onPress={onPress}
-            style={({ pressed }) => [
-                styles.pill,
-                { backgroundColor: fill },
-                pressed && pressedStyle,
-            ]}
-        >
-            <Text style={[type('small', 'semibold'), { color }]}>{label}</Text>
-        </Pressable>
     )
 }
 
@@ -167,18 +121,4 @@ const styles = StyleSheet.create({
         textAlignVertical: 'top',
     },
     hint: { ...type('small'), marginTop: space.sm },
-    used: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.sm,
-        minHeight: size.row,
-        paddingVertical: space.sm,
-        borderTopWidth: 1,
-    },
-    pill: {
-        minHeight: size.tap,
-        justifyContent: 'center',
-        paddingHorizontal: space.lg,
-        borderRadius: radius.pill,
-    },
 })

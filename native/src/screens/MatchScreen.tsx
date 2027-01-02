@@ -1,15 +1,16 @@
 import { useLocalSearchParams } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { sameName } from '@shared/ingredientMatch'
 import { ingredientKey, swapsOff } from '@shared/recipeHelper'
 import { DEFAULT_STEP } from '@shared/scale'
 import { Button } from '../components/Buttons'
-import { Icon } from '../components/Icon'
+import { OptionRow } from '../components/Rows'
 import { SearchField } from '../components/SearchField'
 import { Sheet } from '../components/Sheet'
-import { useRecipe, useRecipeChanges, useSaveAndClose } from '../lib/recipes'
-import { pressedStyle, size, space, type, useTheme } from '../theme'
+import { useRecipe, useRecipeChanges } from '../lib/recipes'
+import { useSave } from '../lib/useSave'
+import { space, type, useTheme } from '../theme'
 
 const MOST_SHOWN = 60
 
@@ -21,7 +22,7 @@ export function MatchScreen() {
     const { recipe, ingredients, pantry } = useRecipe(Number(params.id), scale)
     const match = ingredients.find((m) => m.ingredient.id === Number(params.ingredient))
     const changes = useRecipeChanges()
-    const { saving, save } = useSaveAndClose()
+    const { saving, save } = useSave()
     const [search, setSearch] = useState('')
 
     const options = useMemo(() => {
@@ -103,28 +104,13 @@ export function MatchScreen() {
             {options.map((item) => {
                 const selected = !untracked && !notKept && pantryItem?.id === item.id
                 return (
-                    <Pressable
+                    <OptionRow
                         key={item.id}
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: selected, disabled: saving }}
-                        disabled={saving}
+                        label={item.name}
+                        selected={selected}
+                        enabled={!saving}
                         onPress={() => void save(() => changes.link(key, item.id))}
-                        style={({ pressed }) => [
-                            styles.option,
-                            { borderColor: theme.line },
-                            pressed && pressedStyle,
-                        ]}
-                    >
-                        <Text
-                            style={[
-                                type('body', 'medium'),
-                                { flex: 1, color: selected ? theme.accent : theme.ink },
-                            ]}
-                        >
-                            {item.name}
-                        </Text>
-                        {selected && <Icon name="check" size={18} color={theme.accent} />}
-                    </Pressable>
+                    />
                 )
             })}
             {options.length === 0 && (
@@ -140,10 +126,4 @@ const styles = StyleSheet.create({
     swap: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md },
     choices: { gap: space.sm, marginTop: space.xl },
     hint: { ...type('small'), marginTop: space.xl, marginBottom: space.md },
-    option: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        minHeight: size.row,
-        borderBottomWidth: 1,
-    },
 })

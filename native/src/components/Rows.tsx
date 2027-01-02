@@ -1,20 +1,86 @@
 import type { ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
-import { radius, shadow, size, space, type, useTheme } from '../theme'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { pressedStyle, radius, shadow, size, space, type, useTheme } from '../theme'
 import { Icon, type IconName } from './Icon'
 
-export function SectionTitle(props: { icon: string; title: string; count: number }) {
+interface SectionTitleProps {
+    icon?: string
+    title: string
+    count: number
+    /** A button at the end. */
+    children?: ReactNode
+}
+
+export function SectionTitle({ icon, title, count, children }: SectionTitleProps) {
     const theme = useTheme()
     return (
-        <View
-            accessible
-            accessibilityRole="header"
-            accessibilityLabel={props.title}
-            style={styles.section}
-        >
-            <Text style={styles.emoji}>{props.icon}</Text>
-            <Text style={[styles.sectionText, { color: theme.ink60 }]}>{props.title}</Text>
-            <Text style={[styles.count, { color: theme.ink40 }]}>{props.count}</Text>
+        <View style={styles.section}>
+            <View
+                accessible
+                accessibilityRole="header"
+                accessibilityLabel={title}
+                style={styles.sectionWords}
+            >
+                {icon !== undefined && <Text style={styles.emoji}>{icon}</Text>}
+                <Text style={[styles.sectionText, { color: theme.ink60 }]}>{title}</Text>
+                <Text style={[styles.count, { color: theme.ink40 }]}>{count}</Text>
+            </View>
+            {children}
+        </View>
+    )
+}
+
+/** How much of a recipe or meal is in the kitchen: 0 all, 1 some, 2 none. */
+export function Dot({ readiness }: { readiness: 0 | 1 | 2 }) {
+    const theme = useTheme()
+    const color = [theme.stocked, theme.partial, theme.out][readiness]
+    return <View style={[styles.dot, { backgroundColor: color }]} />
+}
+
+interface OptionRowProps {
+    label: string
+    hint?: string
+    /** What the row does, when its words don't say. */
+    accessibilityLabel?: string
+    selected?: boolean
+    enabled?: boolean
+    onPress: () => void
+    /** Ahead of the words. */
+    before?: ReactNode
+    /** At the end, next to what can be pressed. */
+    children?: ReactNode
+}
+
+/** One of a list to pick from, in a sheet. */
+export function OptionRow({ label, hint, selected, enabled = true, ...props }: OptionRowProps) {
+    const theme = useTheme()
+    return (
+        <View style={[styles.option, { borderColor: theme.line }]}>
+            <Pressable
+                accessibilityRole={selected === undefined ? 'button' : 'radio'}
+                accessibilityState={{ checked: selected, disabled: !enabled }}
+                accessibilityLabel={props.accessibilityLabel}
+                disabled={!enabled}
+                onPress={props.onPress}
+                style={({ pressed }) => [styles.optionBody, pressed && pressedStyle]}
+            >
+                {props.before}
+                <View style={{ flex: 1 }}>
+                    <Text
+                        style={[
+                            type('body', 'medium'),
+                            { color: selected ? theme.accent : theme.ink },
+                        ]}
+                    >
+                        {label}
+                    </Text>
+                    {hint !== undefined && (
+                        <Text style={[type('small'), { color: theme.ink60 }]}>{hint}</Text>
+                    )}
+                </View>
+                {selected && <Icon name="check" size={18} color={theme.accent} />}
+            </Pressable>
+            {props.children}
         </View>
     )
 }
@@ -89,12 +155,22 @@ const styles = StyleSheet.create({
     section: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: space.sm,
         paddingHorizontal: space.xs,
         paddingTop: space.xxl,
         paddingBottom: space.md,
     },
+    sectionWords: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
     emoji: type('title'),
+    dot: { width: 18, height: 18, borderRadius: radius.pill },
+    option: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1 },
+    optionBody: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.md,
+        minHeight: size.row,
+        paddingVertical: space.sm,
+    },
     sectionText: type('body', 'semibold'),
     count: type('small', 'medium'),
     card: { borderLeftWidth: 1, borderRightWidth: 1, paddingHorizontal: space.lg },

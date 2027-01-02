@@ -37,8 +37,7 @@ Formatting and lint run from the repository root.
 ## How it works
 
 - `src/app/`: the routes (Expo Router), which only point at `src/screens/`. Tabs are the
-  system's own (`NativeTabs`); `item`, `made` and `match` are sheets, and `recipe` and
-  `cook` cover the tabs.
+  system's own (`NativeTabs`); `recipe` and `cook` cover the tabs, and the rest are sheets.
 - `src/theme.ts`: the design system shared with the web app, from
   [`shared/design`](../shared/design/README.md). Screens are made of `src/components/`; a
   test fails if one sets its own color, font size or radius.

@@ -85,6 +85,10 @@ function Screens() {
                     <Stack.Screen name="item" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="made" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="match" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="plan-add" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="plan-day" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="plan-shop" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="meal" options={{ presentation: 'modal' }} />
                 </Stack.Protected>
                 <Stack.Protected guard={!signedIn}>
                     <Stack.Screen name="sign-in" />

@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react'
 import {
     Pressable,
+    ScrollView,
     StyleSheet,
     Text,
     TextInput,
@@ -109,6 +110,23 @@ export function Chip({ label, selected, onPress, multiple }: ChipProps) {
                 {label}
             </Text>
         </Pressable>
+    )
+}
+
+/** Chips in one line that scrolls sideways, to the edges of the screen. */
+export function Rail({ children, inSheet }: { children: ReactNode; inSheet?: boolean }) {
+    // The page's padding, which differs in a sheet.
+    const edge = inSheet ? space.xl : space.lg
+    return (
+        <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            style={{ marginHorizontal: -edge }}
+            contentContainerStyle={{ gap: space.sm, paddingHorizontal: edge }}
+        >
+            {children}
+        </ScrollView>
     )
 }
 

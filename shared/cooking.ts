@@ -7,19 +7,24 @@ import {
     normalizeIngredientName,
     type PantryMatchedIngredient,
 } from './recipeHelper'
-import type { PantryItem, PantryItemPatch, Rating, RecipeCompletion } from './types'
+import type { MealCompletion, PantryItem, PantryItemPatch, Rating, RecipeCompletion } from './types'
 
-export type IngredientStatus = 'stock' | 'low' | 'list' | 'add' | 'untracked' | 'unparsed'
+/** How a pantry item stands for cooking with it. */
+export type ItemStatus = 'stock' | 'low' | 'list' | 'add'
+export type IngredientStatus = ItemStatus | 'untracked' | 'unparsed'
+
+export function itemStatus(item: PantryItem | null | undefined): ItemStatus {
+    if (item?.isInStock && !item.isLow) return 'stock'
+    if (item?.isInShoppingList) return 'list'
+    if (item?.isInStock && item.isLow) return 'low'
+    return 'add'
+}
 
 export function ingredientStatus(m: PantryMatchedIngredient): IngredientStatus {
     if (m.untracked) return 'untracked'
     if (m.unparsed) return 'unparsed'
     if (m.swap && !m.swap.pantryItem) return 'untracked'
-    const item = itemToUse(m)
-    if (item?.isInStock && !item.isLow) return 'stock'
-    if (item?.isInShoppingList) return 'list'
-    if (item?.isInStock && item.isLow) return 'low'
-    return 'add'
+    return itemStatus(itemToUse(m))
 }
 
 export const INGREDIENT_STATUS_LABEL: Record<IngredientStatus, string> = {
@@ -41,6 +46,17 @@ export function matchNote(m: PantryMatchedIngredient): string | null {
         : `pantry: ${m.pantryItem.name}`
 }
 
+/** Puts a pantry item on the list, or takes it off. */
+export function toggleOnList(item: PantryItem): PantryItemPatch & { name: string } {
+    const status = itemStatus(item)
+    return {
+        name: item.name,
+        // A low item goes on the list but stays in stock (there's still some).
+        isInShoppingList: status === 'add' || status === 'low',
+        ...(status === 'add' ? { isInStock: false } : {}),
+    }
+}
+
 /** What tapping an ingredient's status changes: the pantry item to put on or take off the
  *  list, or (`item: null`) one to add by name. Null when there's nothing to shop for. */
 export function shopChange(
@@ -53,15 +69,7 @@ export function shopChange(
         const name = m.ingredient.item ?? m.ingredient.sentence
         return { item, patch: { name, isInShoppingList: true } }
     }
-    return {
-        item,
-        patch: {
-            name: item.name,
-            // A low item goes on the list but stays in stock (there's still some).
-            isInShoppingList: status === 'add' || status === 'low',
-            ...(status === 'add' ? { isInStock: false } : {}),
-        },
-    }
+    return { item, patch: toggleOnList(item) }
 }
 
 /** The ingredients with a pantry item behind them, which cooking can use up. */
@@ -83,19 +91,24 @@ export function toggleUsage(usage: Usage, itemId: number, value: 'low' | 'out'):
     return next
 }
 
+const marked = (usage: Usage, value: 'low' | 'out') =>
+    Object.entries(usage)
+        .filter(([, v]) => v === value)
+        .map(([id]) => Number(id))
+
+export function mealCompletion(usage: Usage): MealCompletion {
+    return { finishedPantryItems: marked(usage, 'out'), lowPantryItems: marked(usage, 'low') }
+}
+
 export function recipeCompletion(
     recipeId: number,
     made: { rating?: Rating; usage: Usage; note: string },
 ): RecipeCompletion {
-    const marked = (value: 'low' | 'out') =>
-        Object.entries(made.usage)
-            .filter(([, v]) => v === value)
-            .map(([id]) => Number(id))
-    const low = marked('low')
+    const low = marked(made.usage, 'low')
     return {
         recipeId,
         ...(made.rating !== undefined ? { rating: made.rating } : {}),
-        finishedPantryItems: marked('out'),
+        finishedPantryItems: marked(made.usage, 'out'),
         ...(low.length ? { lowPantryItems: low } : {}),
         ...(made.note.trim() ? { note: datedNote(made.note) } : {}),
     }

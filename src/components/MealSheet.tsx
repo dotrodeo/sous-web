@@ -7,24 +7,23 @@ import { CategorySelect } from './SheetControls'
 import { CheckIcon, EditIcon, ListIcon, PlusIcon, SearchIcon, XIcon } from './Icons'
 import { useCompleteMeal, useUpsertMeal } from '../hooks/useMeals'
 import { useUpsertPantryItem } from '../hooks/usePantry'
+import {
+    itemStatus,
+    mealCompletion,
+    toggleUsage,
+    type ItemStatus,
+    type Usage,
+} from '@shared/cooking'
 import { mealAvailability, mealItemPantry } from '@shared/meals'
 import type { ItemCategory, Meal, PantryItem } from '@shared/types'
 
 type Mode = 'edit' | 'made' | 'view'
-type Status = 'add' | 'list' | 'low' | 'stock'
 
-const STATUS_LABEL: Record<Status, string> = {
+const STATUS_LABEL: Record<ItemStatus, string> = {
     stock: 'in your pantry',
     low: 'running low — add to shopping list',
     list: 'on your shopping list',
     add: 'not in your pantry — add to shopping list',
-}
-
-function statusOf(item: PantryItem): Status {
-    if (item.isInStock && !item.isLow) return 'stock'
-    if (item.isInShoppingList) return 'list'
-    if (item.isInStock && item.isLow) return 'low'
-    return 'add'
 }
 
 /** Every word typed appears in the name, ignoring case. */
@@ -113,14 +112,7 @@ export function MealSheet({
     }
 
     // ── made ──
-    const [usage, setUsage] = useState<Record<number, 'low' | 'out'>>({})
-    const toggleUsage = (id: number, value: 'low' | 'out') =>
-        setUsage((u) => {
-            const next = { ...u }
-            if (next[id] === value) delete next[id]
-            else next[id] = value
-            return next
-        })
+    const [usage, setUsage] = useState<Usage>({})
 
     if (mode === 'view' && meal) {
         const { have, need } = mealAvailability(meal, pantryItems)
@@ -154,7 +146,7 @@ export function MealSheet({
                         )}
                         {meal.items.map((mi) => {
                             const item = mealItemPantry(mi, pantryItems)
-                            const status = statusOf(item)
+                            const status = itemStatus(item)
                             const canAdd = status === 'add' || status === 'low'
                             return (
                                 <div className="ingredient-row" key={mi.id}>
@@ -199,15 +191,7 @@ export function MealSheet({
             .filter((p) => p.isInStock)
         const marked = Object.keys(usage).length
         const log = async () => {
-            await completeMeal.mutateAsync({
-                id: meal.id,
-                completion: {
-                    finishedPantryItems: inStock
-                        .filter((p) => usage[p.id] === 'out')
-                        .map((p) => p.id),
-                    lowPantryItems: inStock.filter((p) => usage[p.id] === 'low').map((p) => p.id),
-                },
-            })
+            await completeMeal.mutateAsync({ id: meal.id, completion: mealCompletion(usage) })
         }
         return (
             <BottomSheet onClose={onClose} className="meal-sheet">
@@ -241,7 +225,9 @@ export function MealSheet({
                                                     type="button"
                                                     className={`usage-pill low${state === 'low' ? ' on' : ''}`}
                                                     aria-pressed={state === 'low'}
-                                                    onClick={() => toggleUsage(p.id, 'low')}
+                                                    onClick={() =>
+                                                        setUsage((u) => toggleUsage(u, p.id, 'low'))
+                                                    }
                                                 >
                                                     low
                                                 </button>
@@ -249,7 +235,9 @@ export function MealSheet({
                                                     type="button"
                                                     className={`usage-pill out${state === 'out' ? ' on' : ''}`}
                                                     aria-pressed={state === 'out'}
-                                                    onClick={() => toggleUsage(p.id, 'out')}
+                                                    onClick={() =>
+                                                        setUsage((u) => toggleUsage(u, p.id, 'out'))
+                                                    }
                                                 >
                                                     used up
                                                 </button>

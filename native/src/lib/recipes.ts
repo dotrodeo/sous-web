@@ -1,7 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { router } from 'expo-router'
-import { useMemo, useState } from 'react'
-import { Alert } from 'react-native'
+import { useMemo } from 'react'
 import { matchIngredientsToPantry } from '@shared/recipeHelper'
 import { SCALE_STEPS, scaleIngredient } from '@shared/scale'
 import {
@@ -12,7 +10,6 @@ import {
 } from '@shared/services'
 import type { IngredientLink, Recipe, RecipeCompletion, SwapGroup } from '@shared/types'
 import { api } from './client'
-import { useOnline } from './device'
 import { useHousehold, usePantry } from './household'
 
 const NO_RECIPES: Recipe[] = []
@@ -110,27 +107,4 @@ export function useRecipeChanges() {
             await reload('recipes')
         },
     }
-}
-
-/** Runs a change that needs a connection, then closes the sheet it was made in. */
-export function useSaveAndClose() {
-    const online = useOnline()
-    const [saving, setSaving] = useState(false)
-    const save = async (change: () => Promise<unknown>) => {
-        if (saving) return
-        if (online === false) {
-            Alert.alert('you’re offline', 'this needs a connection. try again when you’re back.')
-            return
-        }
-        setSaving(true)
-        try {
-            await change()
-            router.back()
-        } catch {
-            Alert.alert('couldn’t save', 'check your connection and try again.')
-        } finally {
-            setSaving(false)
-        }
-    }
-    return { saving, save }
 }

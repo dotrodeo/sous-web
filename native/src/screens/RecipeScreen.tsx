@@ -1,24 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState, type ReactNode } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
-import {
-    INGREDIENT_STATUS_LABEL,
-    ingredientStatus,
-    matchNote,
-    shopChange,
-    type IngredientStatus,
-} from '@shared/cooking'
+import { ingredientStatus, matchNote, shopChange } from '@shared/cooking'
 import { mentionsOptional, type PantryMatchedIngredient } from '@shared/recipeHelper'
 import { madeAgo } from '@shared/recipeSort'
 import { sourceLink } from '@shared/recipeSource'
 import { DEFAULT_STEP, SCALE_STEPS, scaleServings, type ScaledLine } from '@shared/scale'
-import { Button } from '../components/Buttons'
+import { Button, RoundButton } from '../components/Buttons'
 import { Segmented } from '../components/Form'
-import { Icon } from '../components/Icon'
-import { Badge, CardRow } from '../components/Rows'
+import { CardRow } from '../components/Rows'
 import { EmptyNote, TabScreen } from '../components/Screen'
+import { ShopButton } from '../components/ShopButton'
 import { useRecipe } from '../lib/recipes'
-import { pressedStyle, radius, size, space, type, useTheme } from '../theme'
+import { pressedStyle, size, space, type, useTheme } from '../theme'
 
 const SCALES = SCALE_STEPS.map((s) => s.label)
 
@@ -59,7 +53,21 @@ export function RecipeScreen() {
         : 'never made'
 
     return (
-        <TabScreen pushed title={recipe.name} summary={history}>
+        <TabScreen
+            pushed
+            title={recipe.name}
+            summary={history}
+            actions={
+                <RoundButton
+                    icon="planAdd"
+                    label="add to plan"
+                    kind="surface"
+                    onPress={() =>
+                        router.push({ pathname: '/plan-day', params: { kind: 'recipe', id } })
+                    }
+                />
+            }
+        >
             <View style={styles.buttons}>
                 {steps.length > 0 && (
                     <Button label="cook" icon="cook" onPress={() => cook()} style={styles.button} />
@@ -203,37 +211,6 @@ function IngredientRow({ match, onMatch, onShop }: IngredientRowProps) {
     )
 }
 
-/** Whether there's some in the kitchen; tap to put it on the list or take it off. */
-function ShopButton(props: { status: IngredientStatus; name: string; onPress: () => void }) {
-    const theme = useTheme()
-    const { status } = props
-    const settled = status === 'stock' || status === 'untracked'
-    const look = {
-        stock: { icon: 'check', color: theme.stocked, fill: theme.chip },
-        untracked: { icon: 'check', color: theme.ink40, fill: theme.chip },
-        list: { icon: 'cart', color: theme.accent, fill: theme.accentSoft },
-        add: { icon: 'add', color: theme.ink60, fill: theme.chip },
-        unparsed: { icon: 'unmatched', color: theme.ink40, fill: theme.chip },
-    } as const
-    return (
-        <Pressable
-            accessibilityRole={settled ? 'image' : 'button'}
-            accessibilityLabel={`${props.name}: ${INGREDIENT_STATUS_LABEL[status]}`}
-            disabled={settled}
-            onPress={props.onPress}
-            style={({ pressed }) => [styles.shop, pressed && pressedStyle]}
-        >
-            {status === 'low' ? (
-                <Badge tone="low">low</Badge>
-            ) : (
-                <View style={[styles.status, { backgroundColor: look[status].fill }]}>
-                    <Icon name={look[status].icon} size={15} color={look[status].color} />
-                </View>
-            )}
-        </Pressable>
-    )
-}
-
 const styles = StyleSheet.create({
     buttons: { flexDirection: 'row', gap: space.md, marginTop: space.sm },
     button: { flex: 1, paddingHorizontal: space.md },
@@ -260,19 +237,6 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         minHeight: size.row,
         paddingVertical: space.md,
-    },
-    shop: {
-        width: size.tap + space.md,
-        alignSelf: 'stretch',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    status: {
-        width: size.tile,
-        height: size.tile,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: radius.pill,
     },
     step: { flex: 1, flexDirection: 'row', gap: space.lg },
     number: { ...type('title', 'bold'), minWidth: space.xl, marginTop: space.md },
