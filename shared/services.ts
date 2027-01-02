@@ -143,6 +143,14 @@ export const planService = {
 export const householdService = {
     join: (api: ApiClient, hid: number, joinToken: string) =>
         api.post<Household>(`/household/${hid}/join`, { joinToken }),
+    /** Resolves to the household the user is in now. The last one out deletes it (soupi 2.24.0+). */
+    leave: (api: ApiClient, hid: number) =>
+        api.post<{ householdId: number; deleted: boolean }>(`/household/${hid}/leave`),
+}
+
+export const userService = {
+    /** Deletes the account and its sign-in, for good (soupi 2.24.0+). */
+    remove: (api: ApiClient) => api.delete('/user'),
 }
 
 /** Planned meals that aren't recipes (#67, soupi 2.9.0+). */

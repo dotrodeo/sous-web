@@ -1,5 +1,5 @@
 import { ApiError, type ApiClient } from './api'
-import type { User } from './types'
+import type { Household, User } from './types'
 
 /**
  * Fetches the backend user, creating it on first sign-in: GET /user, and if it's a
@@ -37,3 +37,15 @@ export const normalizeTheme = (value: string | null | undefined): ThemePreferenc
 
 export const saveTheme = (api: ApiClient, themePreference: ThemePreference) =>
     api.post<User>('/user', { themePreference })
+
+/** How many others are in a household, or undefined when soupi doesn't say. */
+export function othersIn(household: Household): number | undefined {
+    const members = household._count?.members
+    return members && members - 1
+}
+
+/** Whether there's anywhere to go: someone alone in their only household can't leave it. */
+export function canLeave(user: User, household: Household): boolean {
+    const others = othersIn(household)
+    return others !== undefined && (others > 0 || user.households.length > 1)
+}

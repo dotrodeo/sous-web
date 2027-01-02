@@ -50,7 +50,12 @@ Formatting and lint run from the repository root.
   have a negative id until soupi gives them one.
 - `src/lib/recipes.ts`: recipes against the pantry. Changes to them (made, matches, swaps)
   need a connection, because sending one twice would count it twice.
-- `src/lib/settings.ts`: categories, swaps and joining a household, which need a connection too.
+- `src/lib/settings.ts`: categories, swaps, and joining or leaving a household, which need a
+  connection too.
+- `src/lib/signIn.ts`: signing in, creating an account and resetting a password with Clerk, a step
+  at a time. Clerk's bot check doesn't run in native apps, so sign-up needs nothing for it.
+- `src/screens/DeleteAccountScreen.tsx`: soupi deletes the account (`DELETE /user`, 2.24.0+), its
+  sign-in included. The App Store requires this in the app.
   Joining reloads the user, whose household everything else follows.
 - `src/components/SortableRows.tsx`: rows dragged by their grips (`react-native-sortables`). It
   scrolls the page while you drag near an edge, through `scroll.ts`, which `TabScreen` and

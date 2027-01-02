@@ -2,7 +2,7 @@ import { useClerk } from '@clerk/expo'
 import Constants from 'expo-constants'
 import { router, type Href } from 'expo-router'
 import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
-import { THEME_PREFERENCES } from '@shared/user'
+import { THEME_PREFERENCES, canLeave, othersIn } from '@shared/user'
 import { Button } from '../components/Buttons'
 import { Segmented } from '../components/Form'
 import { Icon, type IconName } from '../components/Icon'
@@ -12,6 +12,7 @@ import { useThemeSetting } from '../lib/colorScheme'
 import { useTimerAlerts } from '../lib/cookTimers'
 import { useOnline } from '../lib/device'
 import { useHousehold, useUnsentChanges } from '../lib/household'
+import { useSettingsChanges } from '../lib/settings'
 import { pressedStyle, size, space, type, useTheme } from '../theme'
 
 const HOUSEHOLD: [IconName, string, Href][] = [
@@ -30,6 +31,7 @@ export function SettingsScreen() {
     const appearance = useThemeSetting()
     const timerAlerts = useTimerAlerts()
     const { user, household } = useHousehold()
+    const { leave } = useSettingsChanges()
 
     const signOut = () => {
         if (online === false) {
@@ -49,6 +51,29 @@ export function SettingsScreen() {
             },
         ])
     }
+
+    const leaveHousehold = () => {
+        if (online === false) {
+            Alert.alert('you’re offline', 'leaving a household needs a connection.')
+            return
+        }
+        leave().then(
+            (name) => Alert.alert('you’ve left', `you’re in ${name.toLowerCase()} now.`),
+            () => Alert.alert('couldn’t leave', 'try again in a moment.'),
+        )
+    }
+    const askToLeave = () =>
+        Alert.alert(
+            `leave ${household!.name.toLowerCase()}?`,
+            othersIn(household!)
+                ? `the others keep everything. to come back, join with ${household!.joinToken}.`
+                : 'nobody else is in it, so its recipes, plan, pantry and list will be deleted for good.',
+            [
+                { text: 'cancel', style: 'cancel' },
+                { text: 'leave', style: 'destructive', onPress: leaveHousehold },
+            ],
+        )
+    const leavable = user.data && household && canLeave(user.data, household)
 
     const facts = [
         ['signed in as', user.data?.email],
@@ -85,11 +110,20 @@ export function SettingsScreen() {
                         <CardRow
                             key={label}
                             first={index === 0}
-                            last={index === HOUSEHOLD.length - 1}
+                            last={!leavable && index === HOUSEHOLD.length - 1}
                         >
                             <LinkRow icon={icon} label={label} onPress={() => router.push(href)} />
                         </CardRow>
                     ))}
+                    {leavable && (
+                        <CardRow first={false} last>
+                            <LinkRow
+                                icon="leave"
+                                label="leave this household"
+                                onPress={askToLeave}
+                            />
+                        </CardRow>
+                    )}
                 </View>
             )}
 
@@ -104,6 +138,13 @@ export function SettingsScreen() {
                 ))}
             </View>
             <Button label="sign out" look="danger" onPress={signOut} style={styles.group} />
+            <Button
+                label="delete account"
+                look="plain"
+                shape="inline"
+                onPress={() => router.push('/delete-account')}
+                style={styles.remove}
+            />
         </TabScreen>
     )
 }
@@ -136,6 +177,7 @@ function LinkRow({ icon, label, hint, onPress }: LinkRowProps) {
 
 const styles = StyleSheet.create({
     group: { marginTop: space.xl },
+    remove: { alignSelf: 'center', marginTop: space.lg },
     label: { ...type('body', 'medium'), flex: 1, marginLeft: space.md },
     link: {
         flex: 1,

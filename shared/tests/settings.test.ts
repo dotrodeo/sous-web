@@ -10,8 +10,8 @@ import {
     swapSuggestions,
     withSwapItem,
 } from '../swapGroups'
-import type { ItemCategory, MealIdea, SwapGroup } from '../types'
-import { normalizeTheme } from '../user'
+import type { Household, ItemCategory, MealIdea, SwapGroup, User } from '../types'
+import { canLeave, normalizeTheme, othersIn } from '../user'
 import { item, link } from './builders'
 
 const group = (id: number, items: string[]) => ({ id, name: `group ${id}`, items }) as SwapGroup
@@ -81,5 +81,24 @@ describe('the rest of settings', () => {
         expect(normalizeTheme('dark')).toBe('dark')
         expect(normalizeTheme('sepia')).toBe('system')
         expect(normalizeTheme(null)).toBe('system')
+    })
+})
+
+describe('leaving a household', () => {
+    const household = (members?: number) =>
+        ({ id: 1, _count: members === undefined ? undefined : { members } }) as Household
+    const user = (...households: Household[]) => ({ households }) as User
+
+    it('counts everyone but you, when soupi says how many there are', () => {
+        expect(othersIn(household(3))).toBe(2)
+        expect(othersIn(household(1))).toBe(0)
+        expect(othersIn(household())).toBeUndefined()
+    })
+
+    it('needs somewhere to go: others to leave it to, or another household', () => {
+        expect(canLeave(user(household(2)), household(2))).toBe(true)
+        expect(canLeave(user(household(1)), household(1))).toBe(false)
+        expect(canLeave(user(household(1), household(4)), household(1))).toBe(true)
+        expect(canLeave(user(household(), household()), household())).toBe(false)
     })
 })

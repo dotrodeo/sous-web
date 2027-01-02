@@ -154,6 +154,8 @@ export interface Household {
     id: number
     name: string
     joinToken: string
+    /** How many people are in it (soupi 2.24.0+, on the user's own households). */
+    _count?: { members: number }
     createdAt: string
     updatedAt: string
     deletedAt: string | null
