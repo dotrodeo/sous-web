@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Alert, StyleSheet, Switch, Text, View } from 'react-native'
+import { DEFAULT_CATEGORY_ICON, inOrder } from '@shared/categories'
 import { findByName, stockOf, type Stock } from '@shared/pantryHelper'
 import type { PantryItem, PantryItemPatch } from '@shared/types'
 import { Button } from '../components/Buttons'
@@ -118,16 +119,14 @@ function ItemForm({ item }: { item: PantryItem | undefined }) {
                 <>
                     <Label>category</Label>
                     <View style={styles.options}>
-                        {[...pantry.categories]
-                            .sort((a, b) => a.sortOrder - b.sortOrder)
-                            .map((category) => (
-                                <Chip
-                                    key={category.id}
-                                    label={`${category.icon ?? '🍽️'} ${category.name}`}
-                                    selected={categoryId === category.id}
-                                    onPress={() => setCategoryId(category.id)}
-                                />
-                            ))}
+                        {inOrder(pantry.categories).map((category) => (
+                            <Chip
+                                key={category.id}
+                                label={`${category.icon ?? DEFAULT_CATEGORY_ICON} ${category.name}`}
+                                selected={categoryId === category.id}
+                                onPress={() => setCategoryId(category.id)}
+                            />
+                        ))}
                     </View>
                 </>
             )}

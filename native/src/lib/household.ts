@@ -28,6 +28,16 @@ export function useHousehold() {
     return { user, household: resolveHousehold(user.data) }
 }
 
+/** Loads some of the household's data again, after changing it. */
+export function useReload() {
+    const queryClient = useQueryClient()
+    const householdId = useHousehold().household?.id
+    return (...resources: string[]) =>
+        Promise.all(
+            resources.map((r) => queryClient.invalidateQueries({ queryKey: [r, householdId] })),
+        )
+}
+
 /** The household's pantry, which the shopping list is part of, and every way to change
  *  it. Changes show at once and sync when they can, except deleting. */
 export function usePantry() {

@@ -194,20 +194,21 @@ function RecipeForm({ recipe, url = '' }: { recipe?: Recipe; url?: string }) {
                 placeholder="hot tamales"
             />
 
-            <Label>ingredients</Label>
             <RowFields
                 {...rows('ingredients')}
+                label="ingredients"
+                canBeOptional
                 retype={retyped}
                 name="ingredient"
                 placeholder="1 cup flour"
             />
             <Text style={[styles.hint, { color: theme.ink60 }]}>
-                add “optional” to one you can do without, and it won’t count as missing.
+                an optional one doesn’t count as missing.
             </Text>
 
-            <Label>steps</Label>
             <RowFields
                 {...rows('instructions')}
+                label="steps"
                 numbered
                 name="step"
                 placeholder="preheat the oven…"

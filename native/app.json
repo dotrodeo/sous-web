@@ -62,6 +62,14 @@
           "enableBackgroundPlayback": false
         }
       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "to scan the code of a household you’re joining.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
       "./plugins/withWidgetTarget",
       [
         "expo-sharing",

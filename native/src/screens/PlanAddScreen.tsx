@@ -1,17 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Alert, StyleSheet, Text, View } from 'react-native'
 import { mealAvailability, mealSuggestions, plannedMealIds } from '@shared/meals'
 import { dayLabel, type PlanEntry } from '@shared/plan'
 import { findRecipes, recipeRows } from '@shared/recipeList'
 import { readiness } from '@shared/recipeSort'
-import type { Meal } from '@shared/types'
+import type { Meal, MealIdea } from '@shared/types'
 import { Button, IconButton } from '../components/Buttons'
-import { Chip, Rail, Segmented } from '../components/Form'
+import { Chip, Label, Rail, Segmented } from '../components/Form'
+import { MealIdeas } from '../components/MealIdeas'
 import { Dot, OptionRow } from '../components/Rows'
 import { SearchField } from '../components/SearchField'
 import { Sheet } from '../components/Sheet'
-import { usePantry } from '../lib/household'
+import { useHousehold, usePantry } from '../lib/household'
 import { dayChoices, dayFromParam, dayParam, usePlan, usePlanChanges } from '../lib/plan'
 import { useRecipes } from '../lib/recipes'
 import { useSave } from '../lib/useSave'
@@ -28,11 +29,23 @@ export function PlanAddScreen() {
     const { planDays } = usePlan()
     const changes = usePlanChanges()
     const { saving, save } = useSave()
+    const [picked, setPicked] = useState<MealIdea[]>([])
+    const savedIdeas = useRef(new Map<string, number>())
+    const ideas = kind === 'a meal' ? picked : []
     const add = (planned: Pick<PlanEntry, 'kind' | 'id'>) =>
         void save(() => changes.add(planned, day))
 
     return (
-        <Sheet title="add to plan">
+        <Sheet
+            title="add to plan"
+            saving={saving}
+            saveLabel={`add ${ideas.length}`}
+            onSave={
+                ideas.length
+                    ? () => void save(() => changes.addIdeas(ideas, day, savedIdeas.current))
+                    : undefined
+            }
+        >
             <Rail inSheet>
                 {dayChoices(planDays).map((key) => (
                     <Chip
@@ -51,6 +64,8 @@ export function PlanAddScreen() {
             ) : (
                 <Meals
                     enabled={!saving}
+                    picked={picked}
+                    onPickIdeas={setPicked}
                     onPick={(id) => add({ kind: 'meal', id })}
                     onNew={() =>
                         router.replace({ pathname: '/meal', params: { day: dayParam(day) } })
@@ -130,11 +145,15 @@ function Recipes({ enabled, onPick }: PickProps) {
 interface MealsProps extends PickProps {
     onNew: () => void
     onForget: (meal: Meal) => void
+    picked: MealIdea[]
+    onPickIdeas: (ideas: MealIdea[]) => void
 }
 
 /** Meals made before that aren't on the plan, or a new one. */
-function Meals({ enabled, onPick, onNew, onForget }: MealsProps) {
+function Meals({ enabled, onPick, onNew, onForget, picked, onPickIdeas }: MealsProps) {
     const theme = useTheme()
+    // An admin turns AI on for an account, in soupi.
+    const ai = useHousehold().user.data?.aiEnabled === true
     const { planDays, meals } = usePlan()
     const { items } = usePantry()
     const suggested = mealSuggestions(meals, plannedMealIds(planDays), MOST_SHOWN)
@@ -144,6 +163,8 @@ function Meals({ enabled, onPick, onNew, onForget }: MealsProps) {
             <Text style={[styles.hint, { color: theme.ink60 }]}>
                 a meal is a name and what you need from the pantry, no recipe.
             </Text>
+            {ai && <MealIdeas picked={picked} onPick={onPickIdeas} enabled={enabled} />}
+            {ai && suggested.length > 0 && <Label>meals you’ve made</Label>}
             {suggested.map((meal) => (
                 <OptionRow
                     key={meal.id}

@@ -18,6 +18,7 @@ import {
     recipeDraft,
     recipePatch,
     retyped,
+    toggledOptional,
     textRow,
     withImport,
     type EditRow,
@@ -92,9 +93,7 @@ function RecipeEditForm({
     }, [optMenu])
     /** Sets an ingredient optional (or not) by hand; it no longer follows the text. */
     const toggleOptional = (id: string) =>
-        setIngredients((prev) =>
-            prev.map((x) => (x.id === id ? { ...x, optional: !x.optional, optionalSet: true } : x)),
-        )
+        setIngredients((prev) => prev.map((x) => (x.id === id ? toggledOptional(x) : x)))
     const [addingTag, setAddingTag] = useState(false)
     const [newTag, setNewTag] = useState('')
     const tagInputRef = useRef<HTMLInputElement>(null)

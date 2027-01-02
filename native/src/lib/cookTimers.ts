@@ -194,3 +194,23 @@ export function useTimerAlertTaps() {
         router.push({ pathname: '/recipe/[id]', params: { id: String(recipeId) } })
     }, [id, recipeId, path])
 }
+
+/** Whether timers can ring while the app is closed; null until they've asked. */
+export function useTimerAlerts(): boolean | null | undefined {
+    const [allowed, setAllowed] = useState<boolean | null>()
+    useEffect(() => {
+        const check = () =>
+            quietly(
+                Notifications.getPermissionsAsync().then(({ granted, canAskAgain }) =>
+                    setAllowed(granted || (canAskAgain ? null : false)),
+                ),
+            )
+        check()
+        // It may have been changed in the phone's settings.
+        const subscription = AppState.addEventListener('change', (state) => {
+            if (state === 'active') check()
+        })
+        return () => subscription.remove()
+    }, [])
+    return allowed
+}

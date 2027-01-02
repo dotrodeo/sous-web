@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useMemo } from 'react'
+import { ideaMeal } from '@shared/mealIdeas'
 import {
     dayKey,
     isoFromKey,
@@ -12,9 +13,9 @@ import {
 } from '@shared/plan'
 import { buildPlanShopping } from '@shared/planShopping'
 import { mealService, pantryService, planService } from '@shared/services'
-import type { Meal, MealCompletion, MealPatch, PlanDay } from '@shared/types'
+import type { Meal, MealCompletion, MealIdea, MealPatch, PlanDay } from '@shared/types'
 import { api } from './client'
-import { useHousehold, usePantry } from './household'
+import { useHousehold, usePantry, useReload } from './household'
 import { useRecipes } from './recipes'
 
 const NO_DAYS: PlanDay[] = []
@@ -89,13 +90,9 @@ type Planned = Pick<PlanEntry, 'kind' | 'id'>
 
 /** Changes to the plan and its meals. They need a connection. */
 export function usePlanChanges() {
-    const queryClient = useQueryClient()
+    const reload = useReload()
     const householdId = useHousehold().household?.id
     const pantryId = usePantry().query.data?.id
-    const reload = (...resources: string[]) =>
-        Promise.all(
-            resources.map((r) => queryClient.invalidateQueries({ queryKey: [r, householdId] })),
-        )
 
     /** The id of a day, which is added to the plan if it isn't there yet. It asks for the
      *  plan as it is now: soupi would add a second day for the same date. */
@@ -138,6 +135,19 @@ export function usePlanChanges() {
             const meal = await mealService.upsert(api, householdId!, patch)
             await reload('meals', 'plan')
             return meal
+        },
+        /** Makes meals of ideas and plans them. What's in `saved`, by name, is made already:
+         *  trying again after an error doesn't make a second one. */
+        async addIdeas(ideas: MealIdea[], key: DayKey, saved: Map<string, number>) {
+            const dayId = await findDay(key)
+            for (const idea of ideas) {
+                if (saved.has(idea.name)) continue
+                const meal = await mealService.upsert(api, householdId!, ideaMeal(idea))
+                saved.set(idea.name, meal.id)
+            }
+            const ids = ideas.map((idea) => saved.get(idea.name)!)
+            await planService.addMeals(api, householdId!, dayId, ids)
+            await reload('meals', 'plan')
         },
         /** Forgets a meal, so that it isn't suggested any more. */
         async forgetMeal(id: number) {

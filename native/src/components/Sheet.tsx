@@ -1,9 +1,11 @@
 import { router } from 'expo-router'
 import type { ReactNode } from 'react'
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Platform, StyleSheet, Text, View } from 'react-native'
+import Animated, { useAnimatedRef } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { radius, space, type, useTheme } from '../theme'
 import { Button, RoundButton } from './Buttons'
+import { ScrollContext } from './scroll'
 
 interface SheetProps {
     title: string
@@ -20,6 +22,7 @@ export function Sheet({ title, children, onSave, ...save }: SheetProps) {
     const { canSave = true, saving, saveLabel = 'save' } = save
     const theme = useTheme()
     const insets = useSafeAreaInsets()
+    const scroll = useAnimatedRef<Animated.ScrollView>()
     // On iPhone the sheet starts below the status bar; on Android it covers the screen.
     const ios = Platform.OS === 'ios'
     return (
@@ -47,7 +50,8 @@ export function Sheet({ title, children, onSave, ...save }: SheetProps) {
                     )}
                 </View>
             </View>
-            <ScrollView
+            <Animated.ScrollView
+                ref={scroll}
                 keyboardShouldPersistTaps="handled"
                 automaticallyAdjustKeyboardInsets
                 contentContainerStyle={{
@@ -55,8 +59,8 @@ export function Sheet({ title, children, onSave, ...save }: SheetProps) {
                     paddingBottom: insets.bottom + space.xxl,
                 }}
             >
-                {children}
-            </ScrollView>
+                <ScrollContext value={scroll}>{children}</ScrollContext>
+            </Animated.ScrollView>
         </View>
     )
 }

@@ -3,20 +3,8 @@ import { AiWorking } from './AiWorking'
 import { CheckIcon, PlusIcon, ShoppingCartIcon, ThumbDownIcon } from './Icons'
 import { useDismissMealIdea, useSuggestMeals } from '../hooks/useMealIdeas'
 import { useAddToShoppingList } from '../hooks/usePantry'
-import { ApiError } from '@shared/api'
+import { MAX_STEER, ideasError } from '@shared/mealIdeas'
 import type { MealIdea } from '@shared/types'
-
-/** Why ideas didn't come, in the app's words. */
-function ideasError(err: unknown): string {
-    if (err instanceof ApiError) {
-        if (err.status === 403) return 'ai features aren’t turned on for your account.'
-        if (err.status === 429 && err.body?.includes('demo'))
-            return 'that’s all the ai ideas this demo gets. the rest of the app is yours to explore.'
-        if (err.status === 429) return 'that’s a lot of ideas. try again in a few minutes.'
-        if (err.status === 503) return 'meal ideas aren’t set up on the server yet.'
-    }
-    return 'couldn’t get ideas. try again.'
-}
 
 /**
  * AI meal ideas in the "a meal" tab of add-to-plan, for users with AI access: real
@@ -115,7 +103,7 @@ export function MealIdeas({
                 <input
                     className="field"
                     value={steer}
-                    maxLength={80}
+                    maxLength={MAX_STEER}
                     onChange={(e) => setSteer(e.target.value)}
                     placeholder="anything in mind? quick, vegetarian…"
                     aria-label="steer the ideas"

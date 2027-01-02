@@ -17,34 +17,8 @@ import {
     useUpsertCategory,
     useUpdateCategorySortOrder,
 } from '../hooks/usePantry'
+import { CATEGORY_ICONS, DEFAULT_CATEGORY_ICON, inOrder } from '@shared/categories'
 import type { ItemCategory, ItemCategoryPatch } from '@shared/types'
-
-const EMOJIS = [
-    '🥦',
-    '🍞',
-    '🧀',
-    '🥪',
-    '💊',
-    '🍗',
-    '🥫',
-    '🧂',
-    '🧊',
-    '🥛',
-    '🍎',
-    '🥬',
-    '🫙',
-    '🧴',
-    '🧻',
-    '🍝',
-    '🥚',
-    '🐟',
-    '🍫',
-    '☕',
-    '🧅',
-    '🌶️',
-    '🍋',
-    '🧄',
-]
 
 interface Draft {
     id: number | null
@@ -61,14 +35,10 @@ export function CategoriesPage() {
     const updateOrder = useUpdateCategorySortOrder()
 
     const pantryId = pantry?.id
-    const categories = useMemo<ItemCategory[]>(() => pantry?.itemCategories ?? [], [pantry])
 
     // Order is derived from the server (sortOrder); reordering persists and the
     // refetch reflects it. Kept as a plain derived value — no local mirror.
-    const ordered = useMemo(
-        () => [...categories].sort((a, b) => a.sortOrder - b.sortOrder),
-        [categories],
-    )
+    const ordered = useMemo(() => inOrder(pantry?.itemCategories ?? []), [pantry])
 
     const [draft, setDraft] = useState<Draft | null>(null)
     const [emojiOpen, setEmojiOpen] = useState(false)
@@ -84,11 +54,16 @@ export function CategoriesPage() {
 
     const openAdd = () => {
         setEmojiOpen(false)
-        setDraft({ id: null, name: '', icon: '🍽️', isNonFood: false })
+        setDraft({ id: null, name: '', icon: DEFAULT_CATEGORY_ICON, isNonFood: false })
     }
     const openEdit = (c: ItemCategory) => {
         setEmojiOpen(false)
-        setDraft({ id: c.id, name: c.name, icon: c.icon ?? '🍽️', isNonFood: c.isNonFood })
+        setDraft({
+            id: c.id,
+            name: c.name,
+            icon: c.icon ?? DEFAULT_CATEGORY_ICON,
+            isNonFood: c.isNonFood,
+        })
     }
     const update = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d))
 
@@ -189,7 +164,9 @@ export function CategoriesPage() {
                                     <ChevronDownIcon size={15} />
                                 </button>
                             </div>
-                            <span className="cat-edit-emoji">{c.icon ?? '🍽️'}</span>
+                            <span className="cat-edit-emoji">
+                                {c.icon ?? DEFAULT_CATEGORY_ICON}
+                            </span>
                             <span className="cat-edit-name">{c.name}</span>
                             {c.isNonFood && <span className="nonfood-badge">non-food</span>}
                             <button
@@ -261,7 +238,7 @@ export function CategoriesPage() {
                     {emojiOpen && (
                         <div className="emoji-panel">
                             <div className="emoji-grid">
-                                {EMOJIS.map((g) => (
+                                {CATEGORY_ICONS.map((g) => (
                                     <button
                                         type="button"
                                         key={g}

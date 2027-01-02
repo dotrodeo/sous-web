@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { matchIngredientsToPantry } from '@shared/recipeHelper'
 import { SCALE_STEPS, scaleIngredient } from '@shared/scale'
@@ -16,7 +16,7 @@ import type {
     SwapGroup,
 } from '@shared/types'
 import { api } from './client'
-import { useHousehold, usePantry } from './household'
+import { useHousehold, usePantry, useReload } from './household'
 
 const NO_RECIPES: Recipe[] = []
 const NO_LINKS: IngredientLink[] = []
@@ -49,6 +49,8 @@ export function useRecipes() {
     })
     return {
         query,
+        linksQuery: links,
+        swapsQuery: swapGroups,
         recipes: query.data ?? NO_RECIPES,
         links: links.data ?? NO_LINKS,
         swapGroups: swapGroups.data ?? NO_SWAPS,
@@ -91,14 +93,10 @@ export function useTags(): string[] {
 /** Changes to recipes and how they match. They need a connection: unlike list changes,
  *  they aren't all safe to send twice. */
 export function useRecipeChanges() {
-    const queryClient = useQueryClient()
+    const reload = useReload()
     const { household } = useHousehold()
     const pantryId = usePantry().query.data?.id
     const householdId = household?.id
-    const reload = (...resources: string[]) =>
-        Promise.all(
-            resources.map((r) => queryClient.invalidateQueries({ queryKey: [r, householdId] })),
-        )
     const link = async (name: string, pantryItemId: number | null, noMatch?: boolean) => {
         await ingredientLinkService.upsert(api, householdId!, { name, pantryItemId, noMatch })
         await reload('ingredientLinks')

@@ -7,6 +7,7 @@ import {
     recipePatch,
     retyped,
     textRow,
+    toggledOptional,
     withImport,
 } from '../recipeEdit'
 import type { RecipeImport } from '../types'
@@ -46,6 +47,9 @@ describe('the recipe form', () => {
 
     it('takes optional from the text until it’s set by hand', () => {
         const [plain, byHand] = recipeDraft(saved).ingredients
+        const marked = toggledOptional(plain)
+        expect(retyped(marked, 'corn tortillas').optional).toBe(true)
+        expect(retyped(toggledOptional(marked), 'tortillas, optional').optional).toBe(false)
         expect(retyped(plain, 'tortillas, optional').optional).toBe(true)
         expect(retyped(retyped(plain, 'tortillas, optional'), 'tortillas').optional).toBe(false)
         expect(retyped(byHand, 'fresh cilantro').optional).toBe(true)

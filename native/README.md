@@ -4,8 +4,9 @@ The iPhone and Android app for Sous, built with Expo (SDK 58) and TypeScript. It
 the same accounts, households and soupi server as the web app, and shares its logic
 through [`../shared`](../shared).
 
-So far: sign in, the shopping list and the pantry, live between phones. They open and work
-without a connection; only signing in or out and deleting an item need one.
+It does what the web app does, except the demo: the list, the pantry, recipes, cook mode, the
+plan, meal ideas and settings. It opens without a connection, and the list and the pantry can be
+changed without one; changing anything else needs one.
 
 ## Run it on an iPhone
 
@@ -49,6 +50,11 @@ Formatting and lint run from the repository root.
   have a negative id until soupi gives them one.
 - `src/lib/recipes.ts`: recipes against the pantry. Changes to them (made, matches, swaps)
   need a connection, because sending one twice would count it twice.
+- `src/lib/settings.ts`: categories, swaps and joining a household, which need a connection too.
+  Joining reloads the user, whose household everything else follows.
+- `src/components/SortableRows.tsx`: rows dragged by their grips (`react-native-sortables`). It
+  scrolls the page while you drag near an edge, through `scroll.ts`, which `TabScreen` and
+  `Sheet` fill in. VoiceOver moves a row by swiping up or down on its grip.
 - `src/lib/timers.ts` + `cookTimers.ts`: cooking timers. On screen the app rings; otherwise
   a notification the phone scheduled does, with the same sound (`assets/sounds/alarm.wav`,
   under iOS's 30-second limit). `app.json` turns remote notifications off: they need a paid

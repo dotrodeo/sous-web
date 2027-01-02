@@ -27,6 +27,8 @@ import {
     useUpsertMeal,
 } from '../hooks/useMeals'
 import { useAiEnabled } from '../hooks/useMealIdeas'
+import { ideaMeal } from '@shared/mealIdeas'
+import { inOrder } from '@shared/categories'
 import { mealAvailability, mealSuggestions, plannedMealIds } from '@shared/meals'
 import { usePantry } from '../hooks/usePantry'
 import { SaveButton } from '../components/SaveButton'
@@ -87,7 +89,7 @@ export function PlanPage() {
 
     const pantryItems = useMemo<PantryItem[]>(() => pantry?.pantryItems ?? [], [pantry])
     const categories = useMemo<ItemCategory[]>(
-        () => [...(pantry?.itemCategories ?? [])].sort((a, b) => a.sortOrder - b.sortOrder),
+        () => inOrder(pantry?.itemCategories ?? []),
         [pantry],
     )
     const { data: linkData } = useIngredientLinks()
@@ -153,15 +155,7 @@ export function PlanPage() {
         if (!picker || picker.dayId == null) return
         const meals = []
         for (const idea of ideas) {
-            meals.push(
-                await upsertMeal.mutateAsync({
-                    name: idea.name,
-                    items: idea.uses.map((u) => ({
-                        pantryItemId: u.pantryItemId,
-                        optional: u.optional,
-                    })),
-                }),
-            )
+            meals.push(await upsertMeal.mutateAsync(ideaMeal(idea)))
         }
         await addMeals.mutateAsync({ planDayId: picker.dayId, mealIds: meals.map((m) => m.id) })
         setPicker(null)

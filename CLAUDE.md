@@ -44,7 +44,8 @@ none. CI runs format, lint, tests, build and a Docker build, and checks the nati
   mobile, sidebar at 900px and up), bottom sheets, icons, QR join scanner.
 - `shared/cooking.ts` (how a recipe's ingredients stand, "I made this"), `shared/recipeList.ts`
   (rows, search and sort for the list), `shared/plan.ts` (the plan's days and what's on them),
-  `shared/recipeEdit.ts` (the recipe form: what it holds, importing into it, what it sends) and
+  `shared/recipeEdit.ts` (the recipe form: what it holds, importing into it, what it sends),
+  `shared/swapGroups.ts`, `shared/mealIdeas.ts`, `shared/categories.ts` and
   `shared/timers.ts` (what a timer is) hold what both apps' screens do.
 - `src/lib/timers.ts`: app-wide cooking timers (a small store read with
   `useSyncExternalStore` in `src/hooks/useTimers.ts`). Countdowns are computed from

@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeftIcon, TrashIcon } from '../components/Icons'
+import { linkTarget } from '@shared/cooking'
 import { useIngredientLinks, useRemoveIngredientLink } from '../hooks/useIngredientLinks'
 
 /** Settings → ingredient matches (#39): review and remove the household's fixes. */
@@ -57,18 +58,11 @@ export function IngredientMatchesPage() {
                 {(links ?? []).length > 0 && (
                     <div className="match-rows">
                         {(links ?? []).map((l) => {
-                            const target = l.noMatch
-                                ? 'not in my pantry'
-                                : l.pantryItemId == null
-                                  ? 'always have (not tracked)'
-                                  : l.pantryItem?.deletedAt
-                                    ? `${l.pantryItem.name} (deleted, matched automatically)`
-                                    : (l.pantryItem?.name ?? 'unknown item')
                             return (
                                 <div className="match-row" key={l.id}>
                                     <div className="match-row-text">
                                         <span className="match-row-name">{l.name}</span>
-                                        <span className="match-row-target">→ {target}</span>
+                                        <span className="match-row-target">→ {linkTarget(l)}</span>
                                     </div>
                                     <button
                                         type="button"

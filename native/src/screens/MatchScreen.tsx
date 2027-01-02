@@ -1,16 +1,17 @@
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { sameName } from '@shared/ingredientMatch'
-import { ingredientKey, swapsOff } from '@shared/recipeHelper'
+import { ingredientKey, swapGroupsFor, swapsOff } from '@shared/recipeHelper'
 import { DEFAULT_STEP } from '@shared/scale'
+import { swapNames } from '@shared/swapGroups'
 import { Button } from '../components/Buttons'
 import { OptionRow } from '../components/Rows'
 import { SearchField } from '../components/SearchField'
 import { Sheet } from '../components/Sheet'
 import { useRecipe, useRecipeChanges } from '../lib/recipes'
 import { useSave } from '../lib/useSave'
-import { space, type, useTheme } from '../theme'
+import { radius, space, type, useTheme } from '../theme'
 
 const MOST_SHOWN = 60
 
@@ -19,7 +20,7 @@ export function MatchScreen() {
     const theme = useTheme()
     const params = useLocalSearchParams<{ id: string; ingredient: string; scale?: string }>()
     const scale = Number(params.scale ?? DEFAULT_STEP)
-    const { recipe, ingredients, pantry } = useRecipe(Number(params.id), scale)
+    const { recipe, ingredients, pantry, swapGroups } = useRecipe(Number(params.id), scale)
     const match = ingredients.find((m) => m.ingredient.id === Number(params.ingredient))
     const changes = useRecipeChanges()
     const { saving, save } = useSave()
@@ -40,6 +41,7 @@ export function MatchScreen() {
     const { link, swap, untracked, pantryItem } = match
     const notKept = link?.noMatch ?? false
     const noSwaps = swapsOff(recipe, match.ingredient)
+    const groups = swapGroupsFor(match, swapGroups)
     const current = untracked
         ? 'always have (not tracked)'
         : pantryItem
@@ -62,18 +64,51 @@ export function MatchScreen() {
             <Text style={[type('body', 'medium'), { color: theme.ink }]}>{match.line.text}</Text>
             <Text style={[type('small'), { color: theme.ink60 }]}>matched to: {current}</Text>
 
-            {name && !untracked && (swap || noSwaps) && (
-                <View style={styles.swap}>
-                    <Text style={[type('body'), { color: theme.ink, flex: 1 }]}>
-                        {swap ? `using ${swap.name} instead` : 'swaps are off in this recipe'}
+            {name && !untracked && (
+                <View style={[styles.swaps, { backgroundColor: theme.chip }]}>
+                    <Text style={[type('body'), { color: theme.ink }]}>
+                        {swap
+                            ? `using ${swap.name} instead`
+                            : noSwaps
+                              ? 'swaps are off in this recipe'
+                              : groups.length
+                                ? `swaps with ${swapNames(groups, name)}`
+                                : 'does something else work just as well?'}
                     </Text>
-                    <Button
-                        label={noSwaps ? 'allow swaps here' : 'not in this recipe'}
-                        look="plain"
-                        shape="inline"
-                        enabled={!saving}
-                        onPress={() => void save(() => changes.allowSwaps(recipe.id, key, noSwaps))}
-                    />
+                    <View style={styles.swapButtons}>
+                        {(swap || noSwaps) && (
+                            <Button
+                                label={noSwaps ? 'allow swaps here' : 'not in this recipe'}
+                                look="plain"
+                                shape="inline"
+                                enabled={!saving}
+                                onPress={() =>
+                                    void save(() => changes.allowSwaps(recipe.id, key, noSwaps))
+                                }
+                            />
+                        )}
+                        {groups.map((group) => (
+                            <Button
+                                key={group.id}
+                                label={`edit ${group.name}`}
+                                look="plain"
+                                shape="inline"
+                                onPress={() =>
+                                    router.push({ pathname: '/swap', params: { id: group.id } })
+                                }
+                            />
+                        ))}
+                        {groups.length === 0 && (
+                            <Button
+                                label="add a swap"
+                                look="plain"
+                                shape="inline"
+                                onPress={() =>
+                                    router.push({ pathname: '/swap', params: { item: key } })
+                                }
+                            />
+                        )}
+                    </View>
                 </View>
             )}
 
@@ -123,7 +158,13 @@ export function MatchScreen() {
 }
 
 const styles = StyleSheet.create({
-    swap: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md },
+    swaps: {
+        marginTop: space.lg,
+        paddingHorizontal: space.lg,
+        paddingTop: space.md,
+        borderRadius: radius.control,
+    },
+    swapButtons: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl },
     choices: { gap: space.sm, marginTop: space.xl },
     hint: { ...type('small'), marginTop: space.xl, marginBottom: space.md },
 })

@@ -62,6 +62,7 @@ token before adding one.
 | Setting row      | `.toggle-row`                         | `SettingRow`              |
 | Sheet            | `BottomSheet`                         | `Sheet`                   |
 | Timers, syncing  | `TimersDock`, `OfflineStatus`         | `TopNotes`                |
+| Rows to reorder  | `Sortable`                            | `SortableRows`            |
 | Nothing here     | `.empty-state`                        | `EmptyNote`               |
 
 ## Where the apps differ on purpose

@@ -14,6 +14,7 @@ import { CategorySelect } from '../components/SheetControls'
 import { useDeletePantryItem, usePantry, useUpsertPantryItem } from '../hooks/usePantry'
 import { useActiveHousehold } from '../hooks/useUser'
 import { useOnline } from '../lib/offline'
+import { inOrder } from '@shared/categories'
 import { LIST_CLEAR, PANTRY_PATCH, type ListClearVars, type PantryPatchVars } from '@shared/offline'
 import { findByName, groupByCategory, matchesSearch } from '@shared/pantryHelper'
 import type { ItemCategory, PantryItem, PantryItemPatch } from '@shared/types'
@@ -55,7 +56,7 @@ export function ListPage() {
 
     const items = useMemo<PantryItem[]>(() => pantry?.pantryItems ?? [], [pantry])
     const categories = useMemo<ItemCategory[]>(
-        () => [...(pantry?.itemCategories ?? [])].sort((a, b) => a.sortOrder - b.sortOrder),
+        () => inOrder(pantry?.itemCategories ?? []),
         [pantry],
     )
 

@@ -10,6 +10,7 @@ import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { useEffect } from 'react'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { CLERK_PUBLISHABLE_KEY } from '../config'
 import { queryClient, savedCopy } from '../lib/client'
 import { watchTimers } from '../lib/cookTimers'
@@ -68,7 +69,7 @@ function Screens() {
     if (!ready || session.status === 'forget') return null
     const signedIn = session.status === 'signedIn'
     return (
-        <>
+        <GestureHandlerRootView>
             <Stack
                 screenOptions={{
                     headerShown: false,
@@ -97,6 +98,13 @@ function Screens() {
                     <Stack.Screen name="plan-day" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="plan-shop" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="meal" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="categories" />
+                    <Stack.Screen name="category" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="matches" />
+                    <Stack.Screen name="swaps" />
+                    <Stack.Screen name="swap" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="share-household" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="join-household" options={{ presentation: 'modal' }} />
                 </Stack.Protected>
                 <Stack.Protected guard={!signedIn}>
                     <Stack.Screen name="sign-in" />
@@ -104,7 +112,7 @@ function Screens() {
             </Stack>
             {signedIn && <TopNotes />}
             {signedIn && <SiriRequests />}
-        </>
+        </GestureHandlerRootView>
     )
 }
 

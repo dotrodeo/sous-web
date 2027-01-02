@@ -7,14 +7,17 @@ import {
     StyleSheet,
     Text,
     View,
+    type ScrollViewProps,
     type SectionListProps,
 } from 'react-native'
+import Animated, { useAnimatedRef } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useOnline } from '../lib/device'
 import { useHousehold, usePantry, usePullToRefresh } from '../lib/household'
 import { useStatusBar } from '../lib/statusBar'
 import { radius, size, space, type, useTheme } from '../theme'
 import { RoundButton } from './Buttons'
+import { ScrollContext } from './scroll'
 
 /** How far the header's buttons hang below the yellow, and how deep its curve is. */
 const HANG = 9
@@ -36,7 +39,8 @@ interface TabScreenProps<Item, Section> extends Omit<
     children: ReactNode
 }
 
-/** A full screen: the curved yellow header, the title, and a list that they scroll away with. */
+/** A full screen: the curved yellow header and the title, with a list (`sections`) or not. They
+ *  scroll away together. */
 export function TabScreen<Item, Section>({
     title,
     summary,
@@ -44,72 +48,83 @@ export function TabScreen<Item, Section>({
     aside,
     actions,
     children,
-    sections = [],
+    sections,
     ...list
 }: TabScreenProps<Item, Section>) {
     const theme = useTheme()
     const insets = useSafeAreaInsets()
     const pullToRefresh = usePullToRefresh()
+    const scroll = useAnimatedRef<Animated.ScrollView>()
     const [scrolled, setScrolled] = useState(false)
     useStatusBar(scrolled ? 'auto' : 'dark', !pushed)
     // iPhone insets the list itself (contentInsetAdjustmentBehavior), past the status bar
     // and the tab bar.
     const ios = Platform.OS === 'ios'
     const top = (ios ? 0 : insets.top) + space.md
+    const scrolling = {
+        keyboardShouldPersistTaps: 'handled',
+        keyboardDismissMode: 'on-drag',
+        contentInsetAdjustmentBehavior: 'automatic',
+        automaticallyAdjustKeyboardInsets: true,
+        contentContainerStyle: styles.content,
+        refreshControl: <RefreshControl {...pullToRefresh} />,
+        scrollEventThrottle: 32,
+        onScroll: ({ nativeEvent: { contentInset, contentOffset } }) => {
+            const offset = contentOffset.y + (ios ? contentInset.top : 0)
+            setScrolled(offset > size.round)
+        },
+    } satisfies ScrollViewProps
+    const header = (
+        <View style={styles.header}>
+            <View
+                style={[
+                    styles.actions,
+                    // The same height with and without buttons.
+                    { paddingTop: top, minHeight: top + size.round },
+                ]}
+            >
+                <View style={[styles.yellow, { backgroundColor: theme.brand }]} />
+                <View style={[styles.curve, { backgroundColor: theme.brand }]} />
+                {pushed && (
+                    <RoundButton
+                        icon="back"
+                        label="back"
+                        kind="surface"
+                        onPress={() => router.back()}
+                    />
+                )}
+                <View style={{ flex: 1 }} />
+                {actions}
+            </View>
+            <Text
+                accessibilityRole="header"
+                style={[pushed ? styles.longTitle : styles.title, { color: theme.ink }]}
+            >
+                {title}
+            </Text>
+            <View style={styles.line}>
+                <Text style={[styles.summary, { color: theme.ink60 }]}>{summary}</Text>
+                {aside}
+            </View>
+            <ScrollContext value={scroll}>{children}</ScrollContext>
+        </View>
+    )
     return (
         <View style={{ flex: 1, backgroundColor: theme.canvas }}>
-            <SectionList
-                stickySectionHeadersEnabled={false}
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="on-drag"
-                contentInsetAdjustmentBehavior="automatic"
-                automaticallyAdjustKeyboardInsets
-                contentContainerStyle={styles.content}
-                refreshControl={<RefreshControl {...pullToRefresh} />}
-                scrollEventThrottle={32}
-                onScroll={({ nativeEvent: { contentInset, contentOffset } }) => {
-                    const offset = contentOffset.y + (ios ? contentInset.top : 0)
-                    setScrolled(offset > size.round)
-                }}
-                {...list}
-                sections={sections}
-                // An element, not a component, so that a field in it keeps its focus.
-                ListHeaderComponent={
-                    <View style={styles.header}>
-                        <View
-                            style={[
-                                styles.actions,
-                                // The same height with and without buttons.
-                                { paddingTop: top, minHeight: top + size.round },
-                            ]}
-                        >
-                            <View style={[styles.yellow, { backgroundColor: theme.brand }]} />
-                            <View style={[styles.curve, { backgroundColor: theme.brand }]} />
-                            {pushed && (
-                                <RoundButton
-                                    icon="back"
-                                    label="back"
-                                    kind="surface"
-                                    onPress={() => router.back()}
-                                />
-                            )}
-                            <View style={{ flex: 1 }} />
-                            {actions}
-                        </View>
-                        <Text
-                            accessibilityRole="header"
-                            style={[pushed ? styles.longTitle : styles.title, { color: theme.ink }]}
-                        >
-                            {title}
-                        </Text>
-                        <View style={styles.line}>
-                            <Text style={[styles.summary, { color: theme.ink60 }]}>{summary}</Text>
-                            {aside}
-                        </View>
-                        {children}
-                    </View>
-                }
-            />
+            {sections ? (
+                <SectionList
+                    stickySectionHeadersEnabled={false}
+                    {...scrolling}
+                    {...list}
+                    sections={sections}
+                    // An element, not a component, so that a field in it keeps its focus.
+                    ListHeaderComponent={header}
+                />
+            ) : (
+                <Animated.ScrollView ref={scroll} {...scrolling}>
+                    {header}
+                </Animated.ScrollView>
+            )}
             {/* Keeps the clock readable once the header has scrolled away. */}
             {scrolled && (
                 <View

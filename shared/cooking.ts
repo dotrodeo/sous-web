@@ -7,7 +7,14 @@ import {
     normalizeIngredientName,
     type PantryMatchedIngredient,
 } from './recipeHelper'
-import type { MealCompletion, PantryItem, PantryItemPatch, Rating, RecipeCompletion } from './types'
+import type {
+    IngredientLink,
+    MealCompletion,
+    PantryItem,
+    PantryItemPatch,
+    Rating,
+    RecipeCompletion,
+} from './types'
 
 /** How a pantry item stands for cooking with it. */
 export type ItemStatus = 'stock' | 'low' | 'list' | 'add'
@@ -44,6 +51,16 @@ export function matchNote(m: PantryMatchedIngredient): string | null {
     return normalizeIngredientName(m.pantryItem.name) === ingredientKey(m.ingredient)
         ? null
         : `pantry: ${m.pantryItem.name}`
+}
+
+/** What a household's fix matches its ingredient to. */
+export function linkTarget({ noMatch, pantryItemId, pantryItem }: IngredientLink): string {
+    if (noMatch) return 'not in my pantry'
+    if (pantryItemId == null) return 'always have (not tracked)'
+    if (!pantryItem) return 'unknown item'
+    return pantryItem.deletedAt
+        ? `${pantryItem.name} (deleted, matched automatically)`
+        : pantryItem.name
 }
 
 /** Puts a pantry item on the list, or takes it off. */

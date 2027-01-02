@@ -47,6 +47,13 @@ export const retyped = (row: EditRow, text: string): EditRow => ({
     optional: row.optionalSet ? row.optional : mentionsOptional(text),
 })
 
+/** An ingredient's row marked optional by hand, or not any more: it stops following its text. */
+export const toggledOptional = (row: EditRow): EditRow => ({
+    ...row,
+    optional: !row.optional,
+    optionalSet: true,
+})
+
 /** At least one row, so that there's somewhere to type. */
 const orBlank = (rows: EditRow[]) => (rows.length ? rows : [textRow()])
 

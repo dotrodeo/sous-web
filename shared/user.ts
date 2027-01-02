@@ -27,3 +27,13 @@ export function resolveHousehold(user: User | undefined) {
     if (!user) return undefined
     return user.households.find((h) => h.id === user.defaultHouseholdId) ?? user.households[0]
 }
+
+/** How the apps look: as the device does, or always light or dark. Saved on the account. */
+export const THEME_PREFERENCES = ['system', 'light', 'dark'] as const
+export type ThemePreference = (typeof THEME_PREFERENCES)[number]
+
+export const normalizeTheme = (value: string | null | undefined): ThemePreference =>
+    value === 'light' || value === 'dark' ? value : 'system'
+
+export const saveTheme = (api: ApiClient, themePreference: ThemePreference) =>
+    api.post<User>('/user', { themePreference })
