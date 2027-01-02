@@ -29,7 +29,7 @@ export class StartupErrorBoundary extends Component<
         return (
             <div className="offline-start" role="alert">
                 <div className="offline-start-title">something went wrong</div>
-                <p>sous hit an error it couldn’t recover from.</p>
+                <p>soupson hit an error it couldn’t recover from.</p>
                 <button
                     type="button"
                     className="btn-pill offline-start-retry"

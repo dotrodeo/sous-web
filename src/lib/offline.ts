@@ -3,7 +3,7 @@
 // without a connection are queued and synced, in order, when it's back
 // (shared/offline.ts).
 //
-// Only works once Sous has started: signing in needs the network (Clerk), so a
+// Only works once Soupson has started: signing in needs the network (Clerk), so a
 // cold start with no signal shows a notice instead (see OfflineStartNotice).
 import { onlineManager, type Mutation, type Query, type QueryClient } from '@tanstack/react-query'
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'

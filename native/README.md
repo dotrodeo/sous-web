@@ -1,6 +1,6 @@
 # Soupson
 
-The iPhone and Android app for Sous, built with Expo (SDK 58) and TypeScript. It uses
+Soupson's iPhone and Android app, built with Expo (SDK 58) and TypeScript. It uses
 the same accounts, households and soupi server as the web app, and shares its logic
 through [`../shared`](../shared).
 

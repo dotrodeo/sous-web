@@ -1,12 +1,12 @@
 // App-wide cooking timers. Each timer counts down from a fixed end time, so the
 // display stays correct even when the browser throttles a background tab. When a
-// timer ends while Sous is running it rings the alarm (looping until stopped) and
+// timer ends while Soupson is running it rings the alarm (looping until stopped) and
 // vibrates where supported.
 //
 // Timers are kept in localStorage, so they survive a reload or iOS closing the
 // app in the background. With timer alerts on (lib/push.ts), each running timer
 // is also registered with soupi, which pushes an alert to this device when it
-// ends, even if Sous is closed.
+// ends, even if Soupson is closed.
 import {
     isPaused,
     isRunning,

@@ -77,12 +77,13 @@ export function StartOffline({ online = false }: { online?: boolean }) {
             </div>
             <p>
                 {online
-                    ? 'sous couldn’t load sign-in. check your connection and try again.'
-                    : 'sous needs a connection to start. it’ll open as soon as you’re back online.'}
+                    ? 'soupson couldn’t load sign-in. check your connection and try again.'
+                    : 'soupson needs a connection to start. it’ll open as soon as you’re back online.'}
             </p>
             {!online && (
                 <p className="offline-start-hint">
-                    tip: open sous before you head out, and the list keeps working without signal.
+                    tip: open soupson before you head out, and the list keeps working without
+                    signal.
                 </p>
             )}
             <button
@@ -97,7 +98,7 @@ export function StartOffline({ online = false }: { online?: boolean }) {
 }
 
 /**
- * Starting Sous with no signal while Clerk is still trying to load: say so
+ * Starting Soupson with no signal while Clerk is still trying to load: say so
  * instead of showing a blank screen. (If Clerk's script fails outright, it
  * throws; StartupErrorBoundary shows the same screen.)
  */

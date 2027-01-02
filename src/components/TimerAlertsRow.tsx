@@ -5,12 +5,12 @@ import { disableAlerts, enableAlerts } from '../lib/push'
 import { registerRunningAlerts } from '../lib/timers'
 
 const DESCRIPTION = {
-    on: 'cooking timers alert this device, even when sous is closed.',
-    off: 'get an alert on this device when a cooking timer ends, even when sous is closed.',
-    blocked: 'notifications are blocked. allow them for sous in your browser’s settings.',
+    on: 'cooking timers alert this device, even when soupson is closed.',
+    off: 'get an alert on this device when a cooking timer ends, even when soupson is closed.',
+    blocked: 'notifications are blocked. allow them for soupson in your browser’s settings.',
     'needs-home-screen':
-        'add sous to your home screen (share → add to home screen), then turn this on there.',
-    unsupported: 'not available in this browser. timers still ring while sous is open.',
+        'add soupson to your home screen (share → add to home screen), then turn this on there.',
+    unsupported: 'not available in this browser. timers still ring while soupson is open.',
 } as const
 
 /** Settings row: this device's timer alerts (web push, #22). */

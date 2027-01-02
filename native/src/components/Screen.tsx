@@ -153,7 +153,7 @@ export function EmptyNote({ children, ...props }: EmptyNoteProps) {
     const query = props.query ?? pantry.query
     let text = children
     if (user.data && !household) {
-        text = 'you’re not in a household yet. create or join one in sous on the web.'
+        text = 'you’re not in a household yet. create or join one in soupson on the web.'
     } else if (!query.data) {
         if (online === false) text = 'this will load once you’re back online'
         else if (user.isError || query.isError) text = 'couldn’t load. pull down to try again.'

@@ -198,7 +198,7 @@ export function SettingsPage() {
                     {isDemo ? 'leave demo' : 'log out'}
                 </button>
 
-                <div className="version-line">sous · {__APP_VERSION__}</div>
+                <div className="version-line">soupson · {__APP_VERSION__}</div>
             </div>
 
             {shareOpen && household && (

@@ -78,7 +78,7 @@ export function DemoWelcome() {
                 <div className="modal-badge info">
                     <SparklesIcon size={24} />
                 </div>
-                <div className="modal-title">welcome to the sous demo</div>
+                <div className="modal-title">welcome to the soupson demo</div>
                 <div className="modal-text">
                     this is a sample household with recipes, a stocked pantry, a meal plan and a
                     shopping list. it’s all yours: change anything you like. it’s deleted after 24

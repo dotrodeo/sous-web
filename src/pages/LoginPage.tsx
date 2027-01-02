@@ -148,7 +148,7 @@ export function LoginPage() {
                 </div>
                 <div className="login-wordmark">
                     <Logo size={40} />
-                    sous
+                    soupson
                 </div>
                 <h1 className="login-headline">
                     cook what

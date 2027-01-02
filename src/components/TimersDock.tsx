@@ -39,7 +39,7 @@ export function TimersDock() {
 
     if (timers.length === 0) return null
 
-    // iPhone/iPad in a browser tab: timers can't alert once Sous is closed. Say so
+    // iPhone/iPad in a browser tab: timers can't alert once Soupson is closed. Say so
     // once, while a timer is running.
     const showHint = alerts === 'needs-home-screen' && !hideHint && timers.some((t) => !t.done)
     const dismissHint = () => {
@@ -123,7 +123,7 @@ export function TimersDock() {
             {showHint && (
                 <div className="timer-hint" role="note">
                     <span>
-                        keep sous open for the alarm, or add it to your home screen to get alerts
+                        keep soupson open for the alarm, or add it to your home screen to get alerts
                         when it’s closed.
                     </span>
                     <button

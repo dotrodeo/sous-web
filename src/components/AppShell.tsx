@@ -33,7 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <aside className="sidebar">
                 <div className="sidebar-brand">
                     <Logo size={30} />
-                    sous
+                    soupson
                 </div>
                 {NAV.map(({ to, label, Icon }) => (
                     <NavLink

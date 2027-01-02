@@ -1,6 +1,6 @@
-# Sous
+# Soupson
 
-Sous is a cooking app for households. Everyone in the household shares one recipe
+Soupson is a cooking app for households. Everyone in the household shares one recipe
 box, meal plan, pantry and shopping list, and changes show up on everyone's devices
 as they happen.
 
@@ -42,14 +42,14 @@ behind it.
   amount at the chosen scale.
 - Times in a step ("simmer 10 minutes", "bake 25-30 min") start a timer when
   tapped; a range uses the shorter time. Several timers can run at once, they keep
-  running when you leave cook mode or reload the page (or the phone closes Sous in
+  running when you leave cook mode or reload the page (or the phone closes Soupson in
   the background), and each rings an alarm when it ends. Tap a timer to add a
   minute or pause it; "+1 min" on a finished timer runs it one more minute. Cook mode keeps the screen
   awake.
-- Timer alerts: a timer that ends while Sous is closed sends a notification to the
+- Timer alerts: a timer that ends while Soupson is closed sends a notification to the
   device that started it; tapping it opens the recipe. The first timer asks for
   notification permission, and Settings → timer alerts turns them on or off for this
-  device. On iPhone and iPad this needs Sous added to the Home Screen. Needs soupi
+  device. On iPhone and iPad this needs Soupson added to the Home Screen. Needs soupi
   with web push configured (see [Self-hosting](#self-hosting)).
 - Scale a recipe from ¼ to 3×. Ingredient amounts and servings update, shown as
   fractions.
@@ -96,10 +96,10 @@ behind it.
 Sign-in is by email and password.
 
 **Offline:** your household's data is kept on the device, so it shows at once. If
-the signal drops while Sous is open (in a store, say), the shopping list keeps
+the signal drops while Soupson is open (in a store, say), the shopping list keeps
 working: checking items off, unchecking them and clearing checked items apply at
-once and sync, in order, when the connection is back, even if the phone closed Sous
-in between. Adding or editing items needs a connection. Starting Sous needs one
+once and sync, in order, when the connection is back, even if the phone closed Soupson
+in between. Adding or editing items needs a connection. Starting Soupson needs one
 too, because sign-in does; with none, it says so and opens when the signal returns.
 Signing out removes the saved data from the device.
 

@@ -27,7 +27,7 @@ interface Outcome {
     error: { message: string; longMessage?: string; code?: string } | null
 }
 
-/** Sign in with a Sous account. New accounts and forgotten passwords are still done in
+/** Sign in with a Soupson account. New accounts and forgotten passwords are still done in
  *  the web app; an emailed code works for accounts without a password. */
 export function SignInScreen() {
     const { signIn } = useSignIn()
@@ -133,7 +133,7 @@ export function SignInScreen() {
                 {step === 'password' ? (
                     <>
                         <Text style={[styles.text, { color: theme.ink60 }]}>
-                            sign in with your sous account
+                            sign in with your soupson account
                         </Text>
                         <Field
                             style={styles.field}

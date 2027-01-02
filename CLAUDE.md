@@ -1,9 +1,12 @@
 # sous-web
 
-The web client for **Sous**, a shared household cooking app (recipes, meal plan,
-pantry, shopping list). It's an installable PWA. **Soupson**, its iPhone and Android
-app (Expo), is being built in `native/`. The old iOS app (`sous-swift`) is retired. Code comments that cite `sous-swift` files explain
-where the logic came from; they aren't a spec to stay in sync with.
+The web client for **Soupson** (called Sous until January 2027), a shared household
+cooking app (recipes, meal plan, pantry, shopping list). It's an installable PWA. Its
+iPhone and Android app (Expo), also just "Soupson" in these docs, is being built in
+`native/`. The old iOS app (`sous-swift`) is retired. Code comments that cite
+`sous-swift` files explain where the logic came from; they aren't a spec to stay in
+sync with. Names nobody sees still say sous on purpose: the repo, containers, hosts, and
+saved-data keys such as `sous-theme`. Renaming a key would lose what devices have saved.
 
 The backend is **soupi** (`dotrodeo/soupi`): REST plus a per-household SSE stream,
 with Clerk for auth.

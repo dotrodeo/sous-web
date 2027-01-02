@@ -1,6 +1,6 @@
 # Design system
 
-One look for the web app (Sous) and the phone app (Soupson). The values are in
+One look for both Soupson apps, web and phone. The values are in
 [`tokens.ts`](tokens.ts), and both apps read them:
 
 |                   | Web app                                    | Soupson                    |
