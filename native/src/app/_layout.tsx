@@ -9,7 +9,6 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { useFonts } from 'expo-font'
 import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
-import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { CLERK_PUBLISHABLE_KEY } from '../config'
 import { queryClient, savedCopy } from '../lib/client'
@@ -63,11 +62,11 @@ function Screens() {
     const signedIn = session.status === 'signedIn'
     return (
         <>
-            {/* Every full screen has the yellow header behind the clock. */}
-            <StatusBar style="dark" />
             <Stack
                 screenOptions={{
                     headerShown: false,
+                    // Every full screen has the yellow header behind the clock.
+                    statusBarStyle: 'dark',
                     contentStyle: { backgroundColor: theme.canvas },
                 }}
             >
@@ -76,8 +75,12 @@ function Screens() {
                     <Stack.Screen name="recipe/[id]" />
                     <Stack.Screen
                         name="cook/[id]"
-                        // Swiping sideways moves between steps.
-                        options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
+                        options={{
+                            animation: 'slide_from_bottom',
+                            // Swiping sideways moves between steps.
+                            gestureEnabled: false,
+                            statusBarStyle: 'light',
+                        }}
                     />
                     <Stack.Screen name="item" options={{ presentation: 'modal' }} />
                     <Stack.Screen name="made" options={{ presentation: 'modal' }} />

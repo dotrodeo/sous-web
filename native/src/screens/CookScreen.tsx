@@ -1,6 +1,5 @@
 import { useKeepAwake } from 'expo-keep-awake'
 import { router, useLocalSearchParams } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
 import { useMemo, useRef, useState } from 'react'
 import {
     FlatList,
@@ -21,6 +20,7 @@ import {
 import { DEFAULT_STEP, SCALE_STEPS } from '@shared/scale'
 import { formatDuration } from '@shared/timers'
 import { Icon, type IconName } from '../components/Icon'
+import { EmptyNote } from '../components/Screen'
 import { cookTimers } from '../lib/cookTimers'
 import { useRecipe } from '../lib/recipes'
 import { pressedStyle, radius, shadow, size, space, type, useTheme } from '../theme'
@@ -33,12 +33,12 @@ export function CookScreen() {
     const { width } = useWindowDimensions()
     const params = useLocalSearchParams<{ id: string; step?: string; scale?: string }>()
     const scale = Number(params.scale ?? DEFAULT_STEP)
-    const { recipe, ingredients } = useRecipe(Number(params.id), scale)
+    const { query, recipe, ingredients } = useRecipe(Number(params.id), scale)
     const steps = recipe?.instructions ?? []
-    const first = Math.min(Number(params.step ?? 0), Math.max(steps.length - 1, 0))
 
     const pages = useRef<FlatList<string>>(null)
-    const [step, setStep] = useState(first)
+    const [current, setStep] = useState(Number(params.step ?? 0))
+    const step = Math.min(current, steps.length - 1)
     /** The full line of the ingredient that was tapped. */
     const [shown, setShown] = useState<string | null>(null)
     const [notesOpen, setNotesOpen] = useState(false)
@@ -53,21 +53,35 @@ export function CookScreen() {
         setShown(null)
     }
     const last = step >= steps.length - 1
+    const screen = [
+        styles.screen,
+        {
+            backgroundColor: theme.accentFill,
+            paddingTop: insets.top + space.sm,
+            paddingBottom: insets.bottom + space.md,
+        },
+    ]
+    const close = <GlassButton icon="close" label="close" onPress={() => router.back()} />
+
+    if (!recipe || !steps.length) {
+        return (
+            <View style={screen}>
+                <View style={[styles.bar, styles.closeOnly]}>{close}</View>
+                <View style={{ paddingHorizontal: space.xl }}>
+                    <EmptyNote query={query}>
+                        {recipe
+                            ? 'this recipe has no steps yet'
+                            : 'this recipe isn’t here any more'}
+                    </EmptyNote>
+                </View>
+            </View>
+        )
+    }
 
     return (
-        <View
-            style={[
-                styles.screen,
-                {
-                    backgroundColor: theme.accentFill,
-                    paddingTop: insets.top + space.sm,
-                    paddingBottom: insets.bottom + space.md,
-                },
-            ]}
-        >
-            <StatusBar style="light" />
+        <View style={screen}>
             <View style={styles.bar}>
-                {recipe?.notes ? (
+                {recipe.notes ? (
                     <GlassButton
                         icon="note"
                         label={notesOpen ? 'hide notes' : 'show notes'}
@@ -77,7 +91,7 @@ export function CookScreen() {
                 ) : (
                     <View />
                 )}
-                <GlassButton icon="close" label="close" onPress={() => router.back()} />
+                {close}
             </View>
 
             <FlatList
@@ -86,7 +100,7 @@ export function CookScreen() {
                 horizontal
                 pagingEnabled
                 showsHorizontalScrollIndicator={false}
-                initialScrollIndex={first}
+                initialScrollIndex={step}
                 getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
                 keyExtractor={(_, index) => String(index)}
                 onMomentumScrollEnd={({ nativeEvent: { contentOffset } }) => {
@@ -104,7 +118,6 @@ export function CookScreen() {
                             ingredients={highlighted}
                             onIngredient={(line) => setShown(line === shown ? null : line)}
                             onTime={(text, seconds) =>
-                                recipe &&
                                 cookTimers.start({
                                     key: `${recipe.id}:${index}:${text}`,
                                     label: `step ${index + 1} · ${formatDuration(seconds)}`,
@@ -163,7 +176,7 @@ export function CookScreen() {
                     ]}
                     contentContainerStyle={{ padding: space.xl }}
                 >
-                    <Text style={[type('body'), { color: theme.ink }]}>{recipe?.notes}</Text>
+                    <Text style={[type('body'), { color: theme.ink }]}>{recipe.notes}</Text>
                 </ScrollView>
             )}
         </View>
@@ -264,6 +277,7 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         paddingHorizontal: space.xl,
     },
+    closeOnly: { justifyContent: 'flex-end' },
     page: {
         flexGrow: 1,
         justifyContent: 'center',

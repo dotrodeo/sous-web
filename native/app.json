@@ -10,6 +10,9 @@
     "ios": {
       "bundleIdentifier": "rodeo.derek.soupson",
       "supportsTablet": true,
+      "infoPlist": {
+        "UIViewControllerBasedStatusBarAppearance": true
+      },
       "config": {
         "usesNonExemptEncryption": false
       }

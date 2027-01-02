@@ -1,5 +1,4 @@
-import { router, useIsFocused } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
+import { router } from 'expo-router'
 import { useState, type ReactNode } from 'react'
 import {
     Platform,
@@ -13,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useOnline } from '../lib/device'
 import { useHousehold, usePantry, usePullToRefresh } from '../lib/household'
+import { useStatusBar } from '../lib/statusBar'
 import { radius, size, space, type, useTheme } from '../theme'
 import { RoundButton } from './Buttons'
 
@@ -49,9 +49,9 @@ export function TabScreen<Item, Section>({
 }: TabScreenProps<Item, Section>) {
     const theme = useTheme()
     const insets = useSafeAreaInsets()
-    const focused = useIsFocused()
     const pullToRefresh = usePullToRefresh()
     const [scrolled, setScrolled] = useState(false)
+    useStatusBar(scrolled ? 'auto' : 'dark', !pushed)
     // iPhone insets the list itself (contentInsetAdjustmentBehavior), past the status bar
     // and the tab bar.
     const ios = Platform.OS === 'ios'
@@ -119,7 +119,6 @@ export function TabScreen<Item, Section>({
                     ]}
                 />
             )}
-            {focused && <StatusBar style={scrolled ? 'auto' : 'dark'} />}
         </View>
     )
 }
