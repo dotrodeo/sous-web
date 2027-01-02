@@ -15,7 +15,7 @@ self.addEventListener('push', (event) => {
     }
     const n = data.notification || {}
     event.waitUntil(
-        self.registration.showNotification(n.title || 'sous', {
+        self.registration.showNotification(n.title || 'soupson', {
             body: n.body || '',
             tag: n.tag,
             renotify: Boolean(n.tag),

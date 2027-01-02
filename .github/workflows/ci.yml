@@ -22,7 +22,30 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
+      - run: npm test
       - run: npm run build
+
+  native:
+    name: Native app checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native
+    env:
+      # Placeholders: the bundle is only built to prove that it builds.
+      EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ci
+      EXPO_PUBLIC_API_BASE_URL: https://example.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run check-bundle
 
   docker:
     name: Docker image builds

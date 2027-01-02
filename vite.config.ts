@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -9,8 +10,10 @@ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.met
 
 // https://vite.dev/config/
 export default defineConfig({
-    // Shown on the Settings page ("sous · 1.25.3").
+    // Shown on the Settings page ("soupson · 1.25.3").
     define: { __APP_VERSION__: JSON.stringify(version) },
+    // Logic shared with Soupson, the native app (native/).
+    resolve: { alias: { '@shared': fileURLToPath(new URL('./shared', import.meta.url)) } },
     plugins: [
         react(),
         VitePWA({
@@ -21,8 +24,8 @@ export default defineConfig({
                 'icons/apple-touch-icon.png',
             ],
             manifest: {
-                name: 'sous',
-                short_name: 'sous',
+                name: 'soupson',
+                short_name: 'soupson',
                 description:
                     'Plan meals, track your pantry, and build your shopping list automatically.',
                 theme_color: '#FFC93C',

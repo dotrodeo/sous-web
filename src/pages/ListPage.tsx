@@ -13,15 +13,11 @@ import { SaveButton } from '../components/SaveButton'
 import { CategorySelect } from '../components/SheetControls'
 import { useDeletePantryItem, usePantry, useUpsertPantryItem } from '../hooks/usePantry'
 import { useActiveHousehold } from '../hooks/useUser'
-import {
-    LIST_CLEAR,
-    PANTRY_PATCH,
-    useOnline,
-    type ListClearVars,
-    type PantryPatchVars,
-} from '../lib/offline'
-import { groupByCategory } from '../lib/pantryHelper'
-import type { ItemCategory, PantryItem, PantryItemPatch } from '../lib/types'
+import { useOnline } from '../lib/offline'
+import { inOrder } from '@shared/categories'
+import { LIST_CLEAR, PANTRY_PATCH, type ListClearVars, type PantryPatchVars } from '@shared/offline'
+import { findByName, groupByCategory, matchesSearch } from '@shared/pantryHelper'
+import type { ItemCategory, PantryItem, PantryItemPatch } from '@shared/types'
 
 type Mode = 'shop' | 'edit'
 
@@ -60,7 +56,7 @@ export function ListPage() {
 
     const items = useMemo<PantryItem[]>(() => pantry?.pantryItems ?? [], [pantry])
     const categories = useMemo<ItemCategory[]>(
-        () => [...(pantry?.itemCategories ?? [])].sort((a, b) => a.sortOrder - b.sortOrder),
+        () => inOrder(pantry?.itemCategories ?? []),
         [pantry],
     )
 
@@ -88,10 +84,7 @@ export function ListPage() {
 
     // Offer to create what was typed unless an item already has exactly that name.
     const typed = query.trim()
-    const canCreate =
-        mode === 'edit' &&
-        typed.length > 0 &&
-        !items.some((it) => it.name.trim().toLowerCase() === typed.toLowerCase())
+    const canCreate = mode === 'edit' && typed.length > 0 && !findByName(items, typed)
 
     const summary =
         mode === 'shop'
@@ -495,11 +488,4 @@ export function ListPage() {
             )}
         </>
     )
-}
-
-/** Every word typed appears in the name, ignoring case. */
-function matchesSearch(name: string, query: string): boolean {
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-    const n = name.toLowerCase()
-    return words.every((w) => n.includes(w))
 }

@@ -298,9 +298,10 @@ export const MoreIcon = ({ size = 22, className, style }: IconProps) => (
     </svg>
 )
 
-/** The sous mark: a line-art chef's hat on a cobalt tile. Same geometry as
+/** The Soupson mark: a smiling soup bowl in a tipped chef's hat. Same geometry as
  *  scripts/generate-icons.mjs, which renders the PNG icons; keep them in sync. */
 export function Logo({ size = 40 }: { size?: number }) {
+    const small = size < 36 // heavier lines, so they stay visible
     return (
         <svg
             width={size}
@@ -319,14 +320,24 @@ export function Logo({ size = 40 }: { size?: number }) {
             />
             <g
                 fill="none"
-                strokeWidth={size < 36 ? 5.5 : 4.5}
+                strokeWidth={small ? 6 : 4.5}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 style={{ stroke: 'var(--brand)' }}
             >
-                <path d="M34.4 64.5 V54.7 A12.9 12.9 0 0 1 35.5 28.9 A16 16 0 0 1 64.5 28.9 A12.9 12.9 0 0 1 65.6 54.7 V64.5 Z" />
-                <path d="M45.1 54.7 V63.5 M54.9 54.7 V63.5" />
-                <rect x="32.4" y="69.9" width="35.2" height="9" rx="2.9" />
+                <path
+                    transform="rotate(-8 50 57) translate(1 -1.2)"
+                    d="M34.4 62 V48.7 A12.9 12.9 0 0 1 35.5 22.9 A16 16 0 0 1 64.5 22.9 A12.9 12.9 0 0 1 65.6 48.7 V62"
+                />
+                <path
+                    strokeWidth={4.5}
+                    style={{ fill: 'var(--brand)' }}
+                    d="M19 57 H81 C81 76 68.5 87 50 87 C31.5 87 19 76 19 57 Z"
+                />
+                <g style={{ stroke: 'var(--accent-fill)' }}>
+                    <path strokeWidth={small ? 7.5 : 5.4} d="M40 64.5 v2.2 M60 64.5 v2.2" />
+                    <path strokeWidth={small ? 6 : 4.4} d="M42.5 72.5 C45 77.9 55 77.9 57.5 72.5" />
+                </g>
             </g>
         </svg>
     )

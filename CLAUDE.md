@@ -1,9 +1,12 @@
 # sous-web
 
-The web client for **Sous**, a shared household cooking app (recipes, meal plan,
-pantry, shopping list). It's an installable PWA and the **only** client: the native
-iOS app (`sous-swift`) is retired. Code comments that cite `sous-swift` files explain
-where the logic came from; they aren't a spec to stay in sync with.
+The web client for **Soupson** (called Sous until January 2027), a shared household
+cooking app (recipes, meal plan, pantry, shopping list). It's an installable PWA. Its
+iPhone and Android app (Expo), also just "Soupson" in these docs, is being built in
+`native/`. The old iOS app (`sous-swift`) is retired. Code comments that cite
+`sous-swift` files explain where the logic came from; they aren't a spec to stay in
+sync with. Names nobody sees still say sous on purpose: the repo, containers, hosts, and
+saved-data keys such as `sous-theme`. Renaming a key would lose what devices have saved.
 
 The backend is **soupi** (`dotrodeo/soupi`): REST plus a per-household SSE stream,
 with Clerk for auth.
@@ -12,15 +15,22 @@ with Clerk for auth.
 
 Vite + React 19 + TypeScript, TanStack Query for server state, React Router,
 `@clerk/clerk-react`, `vite-plugin-pwa`, `lucide-react` icons. Plain CSS, no CSS
-framework. There are no tests; CI runs format, lint, build and a Docker build.
+framework. `shared/` and `native/` have tests (Vitest); the web UI has
+none. CI runs format, lint, tests, build and a Docker build, and checks the native app.
 
 ## Layout
 
-- `src/lib/api.ts`: fetch client. It adds `Authorization: Bearer <Clerk JWT>` to
+- `shared/`: code the web app and Soupson both use, imported as `@shared/…`: the API
+  client, endpoints, types, live-update events, queued list changes, matching,
+  planning and search. Plain TypeScript that runs in a browser and in React Native:
+  no DOM, no `import.meta`, no runtime dependencies (types only from TanStack Query,
+  so each app uses its own copy). Tests are in `shared/tests/`.
+- `native/`: Soupson. Its own `package.json` and lockfile; see `native/README.md`.
+- `shared/api.ts` + `src/lib/api.ts`: fetch client. It adds `Authorization: Bearer <Clerk JWT>` to
   every request and throws `ApiError` (with `status`) on non-2xx. `useApi()` binds
   it to the current Clerk session.
-- `src/lib/services.ts`: typed endpoint functions, grouped by resource.
-- `src/lib/types.ts`: API types. Keep them in sync with soupi's Prisma models and
+- `shared/services.ts`: typed endpoint functions, grouped by resource.
+- `shared/types.ts`: API types. Keep them in sync with soupi's Prisma models and
   Zod schemas. soupi silently drops fields its schema doesn't know, so a field added
   here without the backend change is lost without an error.
 - `src/hooks/`: query and mutation hooks. Query keys are
@@ -35,16 +45,21 @@ framework. There are no tests; CI runs format, lint, build and a Docker build.
   soupi gains a new event type.
 - `src/pages/`: one file per screen. `src/components/`: app shell (bottom nav on
   mobile, sidebar at 900px and up), bottom sheets, icons, QR join scanner.
+- `shared/cooking.ts` (how a recipe's ingredients stand, "I made this"), `shared/recipeList.ts`
+  (rows, search and sort for the list), `shared/plan.ts` (the plan's days and what's on them),
+  `shared/recipeEdit.ts` (the recipe form: what it holds, importing into it, what it sends),
+  `shared/swapGroups.ts`, `shared/mealIdeas.ts`, `shared/categories.ts` and
+  `shared/timers.ts` (what a timer is) hold what both apps' screens do.
 - `src/lib/timers.ts`: app-wide cooking timers (a small store read with
   `useSyncExternalStore` in `src/hooks/useTimers.ts`). Countdowns are computed from
   each timer's end time, because browsers throttle timers in background tabs. The
   alarm (`public/sounds/alarm.mp3`) is unlocked on the tap that starts a timer, as
   iOS requires (restored timers unlock on the next tap). Timers are saved in
   localStorage, so they survive a reload or iOS closing the app.
-- Ingredient matching (#39): `src/lib/recipeHelper.ts` matches each recipe
+- Ingredient matching (#39): `shared/recipeHelper.ts` matches each recipe
   ingredient to a pantry item, first by the household's ingredient links (soupi
   `/ingredient-links`, keyed by `ingredientKey()`: the parsed item or the line,
-  normalized like soupi does), then by name, word by word (`lib/ingredientMatch.ts`:
+  normalized like soupi does), then by name, word by word (`shared/ingredientMatch.ts`:
   the last word must match and every word of the pantry item's name must appear,
   so "tomato sauce" never matches "tomato paste"). A link with no pantry item means
   "always have" (`untracked`): counted as available, skipped by "shop for the
@@ -59,21 +74,21 @@ framework. There are no tests; CI runs format, lint, build and a Docker build.
   `Recipe.noSwaps` turns it off for an ingredient of one recipe.
 - Optional ingredients (#60): `Ingredient.optional`. Count availability with
   `recipeAvailability()` (have/need over required ingredients only), never
-  `ingredients.length`; `lib/planShopping.ts` skips optional and untracked ones. In
+  `ingredients.length`; `shared/planShopping.ts` skips optional and untracked ones. In
   the editor a row's flag follows its text ("…, optional") until set by hand
   (`optionalSet`); phones toggle it from a ⋯ menu, desktop from a pill.
-- Search (#40, #43): `lib/recipeSearch.ts`. Every word must appear in the name, an
+- Search (#40, #43): `shared/recipeSearch.ts`. Every word must appear in the name, an
   ingredient (or the pantry item it's linked to) or the notes.
 - Recipe import: `GET /recipes/scrape` fills the editor (`RecipeImport`, including
   `notes`, `optionalIngredients` and `source`). A new recipe saves `source`; edits
-  never send it, so it isn't cleared. `lib/recipeSource.ts` turns it into the
+  never send it, so it isn't cleared. `shared/recipeSource.ts` turns it into the
   "from site.com" link, for http(s) addresses only.
 - Plan meals (#67): planned meals that aren't recipes (`Meal`: a name and
   `MealItem`s pointing at pantry items, with `optional`). They come on `PlanDay.meals`
   (absent from older soupi, so use `?? []`); `hooks/useMeals.ts` and
   `components/MealSheet.tsx` (view, edit or create, and "I made this").
-  `lib/meals.ts` counts availability (required items; low counts as in stock) and
-  picks suggestions (meals not on the plan). `lib/planShopping.ts` includes meals.
+  `shared/meals.ts` counts availability (required items; low counts as in stock) and
+  picks suggestions (meals not on the plan). `shared/planShopping.ts` includes meals.
 - Meal ideas (AI): in add to plan › "a meal" (`components/MealIdeas.tsx`), for
   users with `User.aiEnabled` (`useAiEnabled()`; an admin sets it in soupi 2.11.0+).
   Dish ideas from soupi `POST /meal-ideas` with an optional short steer
@@ -88,14 +103,15 @@ framework. There are no tests; CI runs format, lint, build and a Docker build.
   on a demo token ends the demo. `components/Demo.tsx` has the start screen, the
   welcome note and the sidebar note; settings hides sharing and joining in a demo.
 - Notes (#43): one free-text field per recipe, edited in the editor. "I made this"
-  sends a dated line (`lib/notes.ts`) that soupi appends.
+  sends a dated line (`shared/notes.ts`) that soupi appends.
 - `src/components/Sortable.tsx`: drag-and-drop reordering (dnd-kit) for the
   editor's ingredient and step rows, with keyboard support.
 - Offline (#38): `src/lib/offline.ts` saves the TanStack Query cache to
   localStorage (`PersistQueryClientProvider` in `main.tsx`; household data and the
-  user, 24 h) and defines the queued item patch (`PANTRY_PATCH`): optimistic,
+  user, 24 h); `shared/offline.ts` defines the queued item patch (`PANTRY_PATCH`): optimistic,
   paused offline, run one at a time in order, retried on network errors, saved
-  across reloads. Its mutationFn is registered by `OfflineSync`
+  across reloads. Soupson also queues new items (`newLocalId()`, `addedAs`) and edits this
+  way; the web app still saves those directly. Its mutationFn is registered by `OfflineSync`
   (`components/OfflineStatus.tsx`), so use `useMutation({ mutationKey:
 PANTRY_PATCH })` for list check-offs. "Clear checked" is one queued change too
   (`LIST_CLEAR`, soupi 2.18.0+ `POST …/shopping-list/remove`): the whole batch in
@@ -118,7 +134,11 @@ PANTRY_PATCH })` for list check-offs. "Clear checked" is one queued change too
   in `onSaved`, which runs after the green check has shown. It handles the
   saving ring, double-submit blocking, the error ("retry") state and screen
   reader announcements. For Enter-to-save, click it through a ref.
-- `src/index.css`: design tokens (`--brand`, `--ink`, `--canvas`, …).
+- Design system: `shared/design/` has the one set of values (colors for light and dark,
+  type, spacing, radii, shadows, motion) and, in its README, the rules for both apps.
+  Change `tokens.ts`, then run `npm run tokens` to rewrite `src/tokens.css` (never edit
+  that by hand). Tests fail on a raw color, font size, weight, radius or gap in either app.
+- `src/index.css`: the page reset; it imports `src/tokens.css` (`--brand`, `--text-body`, …).
   `src/ui.css`: layout and shared primitives. Mobile-first. On desktop (900px and
   up) every page's `.content` is 900px wide, and the settings pages add
   `.content.narrow` (a centred 600px column). Page headers share one block of
@@ -143,10 +163,14 @@ JSON/YAML/Markdown), single quotes, 100-char lines. UI copy is lowercase.
 ## Checks
 
 ```bash
-npm run format:check
-npm run lint
+npm run format:check # native/ too
+npm run lint         # native/ too
+npm test             # shared/
 npm run build        # tsc -b && vite build
 ```
+
+In `native/`: `npm run typecheck` and `npm test`. A change in `shared/` affects both
+apps, so check both.
 
 ## Workflow
 
@@ -180,7 +204,7 @@ Deploys run on a self-hosted GitHub Actions runner on `compute` (labels
 `self-hosted, compute, sous-web`), from `.github/workflows/deploy.yml` and
 `scripts/ci-deploy.sh`:
 
-- A push to `main` deploys **dev**. Publishing a release deploys **prod** from its
+- A push to `main` deploys **dev** (unless it only changes `native/`). Publishing a release deploys **prod** from its
   tag. "Run workflow" (Actions > Deploy) deploys any ref to dev, or a `vX.Y.Z` tag
   to prod (redeploy or roll back).
 - The workflow never runs for pull requests, and it must stay that way: the runner

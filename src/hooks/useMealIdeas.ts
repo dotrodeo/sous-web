@@ -1,8 +1,8 @@
 // Meal ideas from the pantry (soupi 2.11.0+): AI, for users with aiEnabled.
 import { useMutation } from '@tanstack/react-query'
 import { useApi } from '../lib/useApi'
-import { mealIdeaService } from '../lib/services'
-import type { MealIdeasRequest } from '../lib/types'
+import { mealIdeaService } from '@shared/services'
+import type { MealIdeasRequest } from '@shared/types'
 import { useActiveHousehold, useUser } from './useUser'
 
 /** Whether this user can use AI features (an admin turns it on in soupi). */

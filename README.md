@@ -1,6 +1,6 @@
-# Sous
+# Soupson
 
-Sous is a cooking app for households. Everyone in the household shares one recipe
+Soupson is a cooking app for households. Everyone in the household shares one recipe
 box, meal plan, pantry and shopping list, and changes show up on everyone's devices
 as they happen.
 
@@ -42,14 +42,14 @@ behind it.
   amount at the chosen scale.
 - Times in a step ("simmer 10 minutes", "bake 25-30 min") start a timer when
   tapped; a range uses the shorter time. Several timers can run at once, they keep
-  running when you leave cook mode or reload the page (or the phone closes Sous in
+  running when you leave cook mode or reload the page (or the phone closes Soupson in
   the background), and each rings an alarm when it ends. Tap a timer to add a
   minute or pause it; "+1 min" on a finished timer runs it one more minute. Cook mode keeps the screen
   awake.
-- Timer alerts: a timer that ends while Sous is closed sends a notification to the
+- Timer alerts: a timer that ends while Soupson is closed sends a notification to the
   device that started it; tapping it opens the recipe. The first timer asks for
   notification permission, and Settings → timer alerts turns them on or off for this
-  device. On iPhone and iPad this needs Sous added to the Home Screen. Needs soupi
+  device. On iPhone and iPad this needs Soupson added to the Home Screen. Needs soupi
   with web push configured (see [Self-hosting](#self-hosting)).
 - Scale a recipe from ¼ to 3×. Ingredient amounts and servings update, shown as
   fractions.
@@ -96,10 +96,10 @@ behind it.
 Sign-in is by email and password.
 
 **Offline:** your household's data is kept on the device, so it shows at once. If
-the signal drops while Sous is open (in a store, say), the shopping list keeps
+the signal drops while Soupson is open (in a store, say), the shopping list keeps
 working: checking items off, unchecking them and clearing checked items apply at
-once and sync, in order, when the connection is back, even if the phone closed Sous
-in between. Adding or editing items needs a connection. Starting Sous needs one
+once and sync, in order, when the connection is back, even if the phone closed Soupson
+in between. Adding or editing items needs a connection. Starting Soupson needs one
 too, because sign-in does; with none, it says so and opens when the signal returns.
 Signing out removes the saved data from the device.
 
@@ -198,6 +198,7 @@ Open apps pick up a new build on their next load.
 | `npm run build`   | Type-check and build to `dist/`    |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint`    | ESLint                             |
+| `npm test`        | Tests for `shared/` (Vitest)       |
 | `npm run format`  | Prettier                           |
 
 Stack: Vite, React 19, TypeScript, TanStack Query, React Router, Clerk, and
@@ -207,7 +208,9 @@ vite-plugin-pwa, with plain CSS.
 src/pages/        One component per screen
 src/components/   App shell, bottom sheets, icons, QR scanner
 src/hooks/        Data queries and mutations, live-update listener
-src/lib/          API client, endpoint functions, types, helpers
+src/lib/          Browser-only code: offline storage, timers, push, themes
+shared/           Code both apps use: API client, endpoints, types, matching, planning
+native/           Soupson, the iPhone and Android app (see native/README.md)
 src/index.css     Design tokens (colors, font)
 src/ui.css        Layout and shared components
 public/push-sw.js Timer alert push handling, imported into the generated service worker
@@ -218,7 +221,7 @@ Timers live in `src/lib/timers.ts` (saved in `localStorage`), and timer alerts
 
 Data is fetched and cached with TanStack Query, keyed by household. When a live
 update arrives, `src/hooks/useHouseholdEvents.ts` refreshes the matching queries.
-API types in `src/lib/types.ts` mirror soupi's data model: when you add a field,
+API types in `shared/types.ts` mirror soupi's data model: when you add a field,
 add it to both.
 
 ## License

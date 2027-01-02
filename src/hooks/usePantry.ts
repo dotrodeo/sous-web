@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../lib/useApi'
-import { pantryService } from '../lib/services'
+import { pantryService } from '@shared/services'
 import { useActiveHousehold } from './useUser'
-import type { ItemCategoryPatch, PantryItemPatch } from '../lib/types'
+import type { ItemCategoryPatch, PantryItemPatch } from '@shared/types'
 
 /** GET /household/{id}/pantry — PantryService.fetchPantry(). */
 export function usePantry() {

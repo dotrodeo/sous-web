@@ -2,7 +2,7 @@
 // (inPantry + pantryItemsByCategory). CategoryWithItems is shared with the
 // List tab (ListViewModel.swift).
 
-import type { ItemCategory, PantryItem } from './types'
+import type { ItemCategory, PantryItem, PantryItemPatch } from './types'
 
 export interface CategoryWithItems {
     name: string
@@ -69,4 +69,42 @@ export function groupByCategory(items: PantryItem[]): CategoryWithItems[] {
     return result.sort(
         (a, b) => (a.category?.sortOrder ?? Infinity) - (b.category?.sortOrder ?? Infinity),
     )
+}
+
+export type Stock = 'in' | 'low' | 'out'
+
+export const stockOf = (item: PantryItem): Stock =>
+    !item.isInStock ? 'out' : item.isLow ? 'low' : 'in'
+
+/** Marks an item out, or back in stock. A staple that runs out goes on the list. */
+export function toggleStock(item: PantryItem): PantryItemPatch {
+    return {
+        isInStock: !item.isInStock,
+        ...(item.isInStock && item.isFavorite ? { isInShoppingList: true } : {}),
+    }
+}
+
+/** Every word typed appears in the name, ignoring case. */
+export function matchesSearch(name: string, query: string): boolean {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+    const n = name.toLowerCase()
+    return words.every((w) => n.includes(w))
+}
+
+/** Items the household already knows that match what's being typed, names that start
+ *  with it first. */
+export function suggestItems(items: PantryItem[], query: string, max = 6): PantryItem[] {
+    const typed = query.trim().toLowerCase()
+    if (!typed) return []
+    const starts = (it: PantryItem) => it.name.toLowerCase().startsWith(typed)
+    return items
+        .filter((it) => matchesSearch(it.name, typed))
+        .sort((a, b) => Number(starts(b)) - Number(starts(a)) || a.name.localeCompare(b.name))
+        .slice(0, max)
+}
+
+/** The item with exactly this name, ignoring case. */
+export function findByName(items: PantryItem[], name: string): PantryItem | undefined {
+    const wanted = name.trim().toLowerCase()
+    return items.find((it) => it.name.trim().toLowerCase() === wanted)
 }

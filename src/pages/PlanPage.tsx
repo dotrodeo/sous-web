@@ -27,50 +27,31 @@ import {
     useUpsertMeal,
 } from '../hooks/useMeals'
 import { useAiEnabled } from '../hooks/useMealIdeas'
-import { mealAvailability, mealSuggestions, plannedMealIds } from '../lib/meals'
+import { ideaMeal } from '@shared/mealIdeas'
+import { inOrder } from '@shared/categories'
+import { mealAvailability, mealSuggestions, plannedMealIds } from '@shared/meals'
 import { usePantry } from '../hooks/usePantry'
 import { SaveButton } from '../components/SaveButton'
-import { buildPlanShopping } from '../lib/planShopping'
+import { buildPlanShopping } from '@shared/planShopping'
 import { useIngredientLinks } from '../hooks/useIngredientLinks'
 import { useSwapGroups } from '../hooks/useSwapGroups'
-import { recipeAvailability } from '../lib/recipeHelper'
-import type { ItemCategory, Meal, MealIdea, PantryItem, PlanDay, Recipe } from '../lib/types'
+import {
+    dayKey,
+    dayLabel,
+    isoFromKey,
+    planSummary,
+    plannedDays,
+    todayKey,
+    upcomingDays,
+    type PlanEntry,
+} from '@shared/plan'
+import { recipeAvailability } from '@shared/recipeHelper'
+import { readiness } from '@shared/recipeSort'
+import type { ItemCategory, Meal, MealIdea, PantryItem, Recipe } from '@shared/types'
 
-// ── Date helpers (plan dates are full ISO8601; we group/label by day key) ──
-const dayKey = (date: string | null): string | null => (date ? date.slice(0, 10) : null)
+/** Colors of a readiness: all of it in stock, some, none. */
+const DOT = ['var(--stocked)', 'var(--partial)', 'var(--out)']
 
-function todayKey(): string {
-    const d = new Date()
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-/** Noon UTC so slicing the day back out is timezone-stable. */
-const isoFromKey = (key: string): string => `${key}T12:00:00.000Z`
-
-function labelForKey(key: string | null): string {
-    if (!key) return 'any time'
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const d = new Date(`${key}T00:00:00`)
-    const diff = Math.round((d.getTime() - today.getTime()) / 86_400_000)
-    if (diff === 0) return 'today'
-    if (diff === 1) return 'tomorrow'
-    if (diff === -1) return 'yesterday'
-    return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
-}
-
-function statusColor(have: number, need: number): string {
-    if (need <= 0 || have <= 0) return 'var(--out)'
-    return have >= need ? 'var(--stocked)' : 'var(--partial)'
-}
-
-/** A recipe or a meal (#67) on a plan day. */
-interface ScheduleTarget {
-    dayId: number
-    kind: 'meal' | 'recipe'
-    id: number
-    name: string
-}
 interface PickerTarget {
     dayId: number | null
     label: string
@@ -98,56 +79,37 @@ export function PlanPage() {
 
     const [picker, setPicker] = useState<PickerTarget | null>(null)
     const [pickerQuery, setPickerQuery] = useState('')
-    const [schedule, setSchedule] = useState<ScheduleTarget | null>(null)
+    const [schedule, setSchedule] = useState<PlanEntry | null>(null)
     const [draftDate, setDraftDate] = useState('')
     const [addDateOpen, setAddDateOpen] = useState(false)
     const [newDate, setNewDate] = useState('')
-    const [pendingRemove, setPendingRemove] = useState<ScheduleTarget | null>(null)
+    const [pendingRemove, setPendingRemove] = useState<PlanEntry | null>(null)
     const [busy, setBusy] = useState(false)
     const [shopOpen, setShopOpen] = useState(false)
 
     const pantryItems = useMemo<PantryItem[]>(() => pantry?.pantryItems ?? [], [pantry])
     const categories = useMemo<ItemCategory[]>(
-        () => [...(pantry?.itemCategories ?? [])].sort((a, b) => a.sortOrder - b.sortOrder),
+        () => inOrder(pantry?.itemCategories ?? []),
         [pantry],
     )
     const { data: linkData } = useIngredientLinks()
     const links = useMemo(() => linkData ?? [], [linkData])
     const { data: swapGroups } = useSwapGroups()
-    const recipeById = useMemo(() => {
-        const m = new Map<number, Recipe>()
-        ;(recipes ?? []).forEach((r) => m.set(r.id, r))
-        return m
-    }, [recipes])
-
-    // Null ("any time") day first, then today-or-future dates ascending.
-    const futureDays = useMemo<PlanDay[]>(() => {
-        const tk = todayKey()
-        return [...(plan?.planDays ?? [])]
-            .filter((d) => d.date == null || (dayKey(d.date) ?? '') >= tk)
-            .sort((a, b) => {
-                const ka = dayKey(a.date)
-                const kb = dayKey(b.date)
-                if (ka === kb) return 0
-                if (ka == null) return -1
-                if (kb == null) return 1
-                return ka < kb ? -1 : 1
-            })
-    }, [plan])
-
-    const anyTimeDay = useMemo(() => futureDays.find((d) => d.date == null), [futureDays])
-
-    const shopping = useMemo(
-        () => buildPlanShopping(futureDays, recipeById, pantryItems, links, swapGroups),
-        [futureDays, recipeById, pantryItems, links, swapGroups],
+    const futureDays = useMemo(() => upcomingDays(plan?.planDays ?? []), [plan])
+    const days = useMemo(
+        () => plannedDays(futureDays, { recipes: recipes ?? [], pantryItems, links, swapGroups }),
+        [futureDays, recipes, pantryItems, links, swapGroups],
     )
+    const anyTimeDay = days.find((d) => d.key == null)
+
+    const shopping = useMemo(() => {
+        const recipeById = new Map((recipes ?? []).map((r) => [r.id, r]))
+        return buildPlanShopping(futureDays, recipeById, pantryItems, links, swapGroups)
+    }, [futureDays, recipes, pantryItems, links, swapGroups])
     const missingCount = shopping.rows.filter((r) => r.status === 'missing').length
 
-    const entryCount = (d: PlanDay) => d.recipes.length + (d.meals?.length ?? 0)
-    const totalMeals = futureDays.reduce((n, d) => n + entryCount(d), 0)
-    const scheduledMeals = futureDays
-        .filter((d) => d.date != null)
-        .reduce((n, d) => n + entryCount(d), 0)
+    const summary = planSummary(days)
+    const planned = days.some((d) => d.entries.length > 0)
     const suggestions = useMemo(
         () => mealSuggestions(mealData ?? [], plannedMealIds(plan?.planDays ?? [])),
         [mealData, plan],
@@ -162,21 +124,11 @@ export function PlanPage() {
             null
         )
     }, [mealSheet, plan, mealData])
-    const summary =
-        totalMeals === 0
-            ? 'nothing planned yet'
-            : `${totalMeals} meal${totalMeals === 1 ? '' : 's'}${scheduledMeals ? ` · ${scheduledMeals} scheduled` : ''}`
-
-    const mealDot = (meal: Meal) => {
-        const { have, need } = mealAvailability(meal, pantryItems)
-        return need === 0 ? 'var(--out)' : statusColor(have, need)
-    }
-
-    const dotColor = (recipe: Recipe) => {
-        const full = recipeById.get(recipe.id) ?? recipe
-        const { have, need } = recipeAvailability(full, pantryItems, links, swapGroups)
-        return statusColor(have, need)
-    }
+    const mealDot = (meal: Meal) => DOT[readiness(mealAvailability(meal, pantryItems))]
+    const dotColor = (recipe: Recipe) =>
+        DOT[readiness(recipeAvailability(recipe, pantryItems, links, swapGroups))]
+    const openEntry = ({ kind, id }: PlanEntry) =>
+        kind === 'recipe' ? navigate(`/recipes/${id}`) : setMealSheet({ mealId: id })
 
     const openPicker = (dayId: number | null, label: string) => {
         setPickerQuery('')
@@ -184,7 +136,7 @@ export function PlanPage() {
         setPicker({ dayId, label })
     }
     const onTopAdd = () => {
-        if (anyTimeDay) openPicker(anyTimeDay.id, 'any time')
+        if (anyTimeDay) openPicker(anyTimeDay.dayId, 'any time')
         else openAddDate()
     }
 
@@ -203,15 +155,7 @@ export function PlanPage() {
         if (!picker || picker.dayId == null) return
         const meals = []
         for (const idea of ideas) {
-            meals.push(
-                await upsertMeal.mutateAsync({
-                    name: idea.name,
-                    items: idea.uses.map((u) => ({
-                        pantryItemId: u.pantryItemId,
-                        optional: u.optional,
-                    })),
-                }),
-            )
+            meals.push(await upsertMeal.mutateAsync(ideaMeal(idea)))
         }
         await addMeals.mutateAsync({ planDayId: picker.dayId, mealIds: meals.map((m) => m.id) })
         setPicker(null)
@@ -231,35 +175,35 @@ export function PlanPage() {
         return addDay.mutateAsync({ planId: plan.id, date: isoFromKey(newDate) })
     }
 
-    const openSchedule = (target: ScheduleTarget, currentKey: string | null) => {
+    const openSchedule = (target: PlanEntry, currentKey: string | null) => {
         setDraftDate(currentKey ?? todayKey())
         setSchedule(target)
     }
 
-    const addEntry = (dayId: number, target: ScheduleTarget) =>
+    const addEntry = (dayId: number, target: PlanEntry) =>
         target.kind === 'recipe'
             ? addRecipes.mutateAsync({ planDayId: dayId, recipeIds: [target.id] })
             : addMeals.mutateAsync({ planDayId: dayId, mealIds: [target.id] })
-    const removeEntry = (target: ScheduleTarget) =>
+    const removeEntry = (target: PlanEntry) =>
         target.kind === 'recipe'
             ? removeRecipe.mutateAsync({ planDayId: target.dayId, recipeId: target.id })
             : removeMeal.mutateAsync({ planDayId: target.dayId, mealId: target.id })
 
     /** Move a recipe or meal to a date (creating the day if needed) or to "any time". */
-    const moveRecipe = async (target: ScheduleTarget, toKey: string | null) => {
+    const moveRecipe = async (target: PlanEntry, toKey: string | null) => {
         if (!plan) return
         setBusy(true)
         try {
-            let day = futureDays.find((d) => dayKey(d.date) === toKey)
-            if (!day && toKey != null) {
+            let dayId = days.find((d) => d.key === toKey)?.dayId
+            if (dayId == null && toKey != null) {
                 const updated = await addDay.mutateAsync({
                     planId: plan.id,
                     date: isoFromKey(toKey),
                 })
-                day = updated.planDays.find((d) => dayKey(d.date) === toKey)
+                dayId = updated.planDays.find((d) => dayKey(d.date) === toKey)?.id
             }
-            if (!day || day.id === target.dayId) return
-            await addEntry(day.id, target)
+            if (dayId == null || dayId === target.dayId) return
+            await addEntry(dayId, target)
             await removeEntry(target)
         } finally {
             setBusy(false)
@@ -309,7 +253,7 @@ export function PlanPage() {
                     <div className="summary">{summary}</div>
                 </div>
 
-                {totalMeals > 0 && pantry && (
+                {planned && pantry && (
                     <button
                         type="button"
                         className="btn-pill plan-shop-btn"
@@ -323,7 +267,7 @@ export function PlanPage() {
                     </button>
                 )}
 
-                {futureDays.length === 0 ? (
+                {days.length === 0 ? (
                     <div className="empty-state">
                         <div className="emoji">🗓️</div>
                         <div className="title">no meals planned</div>
@@ -340,34 +284,15 @@ export function PlanPage() {
                     </div>
                 ) : (
                     <div style={{ marginTop: 4 }}>
-                        {futureDays.map((day) => {
-                            const key = dayKey(day.date)
-                            const entries: (ScheduleTarget & { dot: string; open: () => void })[] =
-                                [
-                                    ...day.recipes.map((recipe) => ({
-                                        dayId: day.id,
-                                        kind: 'recipe' as const,
-                                        id: recipe.id,
-                                        name: recipe.name,
-                                        dot: dotColor(recipe),
-                                        open: () => navigate(`/recipes/${recipe.id}`),
-                                    })),
-                                    ...(day.meals ?? []).map((meal) => ({
-                                        dayId: day.id,
-                                        kind: 'meal' as const,
-                                        id: meal.id,
-                                        name: meal.name,
-                                        dot: mealDot(meal),
-                                        open: () => setMealSheet({ mealId: meal.id }),
-                                    })),
-                                ].sort((a, b) => a.name.localeCompare(b.name))
+                        {days.map((day) => {
+                            const { key, entries } = day
                             return (
-                                <div className="plan-group" key={day.id}>
+                                <div className="plan-group" key={day.dayId}>
                                     <div className="plan-group-head">
                                         <div
                                             className={`plan-group-title${key === todayKey() ? ' today' : ''}`}
                                         >
-                                            <span className="label">{labelForKey(key)}</span>
+                                            <span className="label">{dayLabel(key)}</span>
                                             <span className="count">{entries.length}</span>
                                         </div>
                                     </div>
@@ -379,16 +304,16 @@ export function PlanPage() {
                                             {entries.map((entry) => (
                                                 <div
                                                     className={`meal-row${entry.kind === 'meal' ? ' is-meal' : ''}`}
-                                                    key={`${entry.kind}-${entry.id}`}
+                                                    key={`${entry.dayId}-${entry.kind}-${entry.id}`}
                                                 >
                                                     <span
                                                         className="status-dot"
-                                                        style={{ background: entry.dot }}
+                                                        style={{ background: DOT[entry.readiness] }}
                                                     />
                                                     <button
                                                         type="button"
                                                         className="name"
-                                                        onClick={entry.open}
+                                                        onClick={() => openEntry(entry)}
                                                     >
                                                         {entry.name}
                                                         {entry.kind === 'meal' && (
@@ -422,7 +347,7 @@ export function PlanPage() {
                                                                     ? 'open meal'
                                                                     : 'open recipe'
                                                             }
-                                                            onClick={entry.open}
+                                                            onClick={() => openEntry(entry)}
                                                         >
                                                             <ChevronRightIcon size={20} />
                                                         </button>
@@ -435,7 +360,7 @@ export function PlanPage() {
                                     <button
                                         type="button"
                                         className="btn-dashed plan-add-here"
-                                        onClick={() => openPicker(day.id, labelForKey(key))}
+                                        onClick={() => openPicker(day.dayId, dayLabel(key))}
                                     >
                                         <PlusIcon size={17} />
                                         add a recipe or meal

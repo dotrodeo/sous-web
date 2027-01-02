@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { subscribeToHouseholdEvents, type SSEEvent } from '../lib/sse'
+import { staleQueryKeys, type SSEEvent } from '@shared/householdEvents'
+import { subscribeToHouseholdEvents } from '../lib/sse'
 import { useActiveHousehold } from './useUser'
 import { useSession } from './useSession'
 
@@ -24,30 +25,8 @@ export function useHouseholdEvents() {
         const controller = new AbortController()
 
         function handle(event: SSEEvent) {
-            switch (event.type) {
-                case 'recipe_update':
-                case 'recipe_delete':
-                    qc.invalidateQueries({ queryKey: ['recipes', householdId] })
-                    qc.invalidateQueries({ queryKey: ['recipe', householdId] })
-                    qc.invalidateQueries({ queryKey: ['recipeTags', householdId] })
-                    // Plan days embed recipes, so refresh the plan too.
-                    qc.invalidateQueries({ queryKey: ['plan', householdId] })
-                    break
-                case 'pantry_update':
-                    qc.invalidateQueries({ queryKey: ['pantry', householdId] })
-                    // Ingredient links (#39) and swap groups change with pantry_update too.
-                    qc.invalidateQueries({ queryKey: ['ingredientLinks', householdId] })
-                    qc.invalidateQueries({ queryKey: ['swapGroups', householdId] })
-                    break
-                case 'category_update':
-                    qc.invalidateQueries({ queryKey: ['pantry', householdId] })
-                    qc.invalidateQueries({ queryKey: ['categories', householdId] })
-                    break
-                case 'user_update':
-                    qc.invalidateQueries({ queryKey: ['user'] })
-                    break
-                default:
-                    break
+            for (const queryKey of staleQueryKeys(event, householdId!)) {
+                qc.invalidateQueries({ queryKey })
             }
         }
 

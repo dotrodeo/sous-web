@@ -4,18 +4,11 @@ import { CheckIcon, SearchIcon } from './Icons'
 import { useRemoveIngredientLink, useSetIngredientLink } from '../hooks/useIngredientLinks'
 import { useSetRecipeSwap } from '../hooks/useSwapGroups'
 import { useUpsertPantryItem } from '../hooks/usePantry'
-import { sameName } from '../lib/ingredientMatch'
-import { ingredientKey, type PantryMatchedIngredient } from '../lib/recipeHelper'
-import type { PantryItem, SwapGroup } from '../lib/types'
+import { sameName } from '@shared/ingredientMatch'
+import { swapNames } from '@shared/swapGroups'
+import { ingredientKey, type PantryMatchedIngredient } from '@shared/recipeHelper'
+import type { PantryItem, SwapGroup } from '@shared/types'
 import type { SwapGroupDraft } from './SwapGroupSheet'
-
-/** The other ingredients of the groups, shortened to a few. */
-function swapNames(groups: SwapGroup[], name: string): string {
-    const others = [...new Set(groups.flatMap((g) => g.items))].filter((i) => !sameName(i, name))
-    return others.length > 3
-        ? `${others.slice(0, 3).join(', ')} and ${others.length - 3} more`
-        : others.join(', ')
-}
 
 /**
  * Fix how one ingredient matches the pantry (#39): pick the right pantry item, add

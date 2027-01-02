@@ -1,8 +1,8 @@
 // Planned meals that aren't recipes (#67).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../lib/useApi'
-import { mealService, planService } from '../lib/services'
-import type { MealCompletion, MealPatch } from '../lib/types'
+import { mealService, planService } from '@shared/services'
+import type { MealCompletion, MealPatch } from '@shared/types'
 import { useActiveHousehold } from './useUser'
 
 /** Invalidates what a meal change can affect: the meal list and the plan. */

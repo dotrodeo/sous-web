@@ -12,14 +12,18 @@ import { BottomSheet } from '../components/BottomSheet'
 import { SaveButton } from '../components/SaveButton'
 import { CategorySelect, Switch } from '../components/SheetControls'
 import { useDeletePantryItem, usePantry, useUpsertPantryItem } from '../hooks/usePantry'
-import { groupByCategory, inPantry, isExpiringSoon } from '../lib/pantryHelper'
-import type { ItemCategory, PantryItem, PantryItemPatch } from '../lib/types'
-
-type Stock = 'in' | 'low' | 'out'
+import { inOrder } from '@shared/categories'
+import {
+    groupByCategory,
+    inPantry,
+    isExpiringSoon,
+    stockOf,
+    toggleStock,
+    type Stock,
+} from '@shared/pantryHelper'
+import type { ItemCategory, PantryItem, PantryItemPatch } from '@shared/types'
 
 const STOCK_OPTIONS: Stock[] = ['in', 'low', 'out']
-
-const stockOf = (item: PantryItem): Stock => (!item.isInStock ? 'out' : item.isLow ? 'low' : 'in')
 
 interface Draft {
     id: number | null
@@ -56,7 +60,7 @@ export function PantryPage() {
 
     const items = useMemo<PantryItem[]>(() => pantry?.pantryItems ?? [], [pantry])
     const categories = useMemo<ItemCategory[]>(
-        () => [...(pantry?.itemCategories ?? [])].sort((a, b) => a.sortOrder - b.sortOrder),
+        () => inOrder(pantry?.itemCategories ?? []),
         [pantry],
     )
 
@@ -75,14 +79,6 @@ export function PantryPage() {
     const patchItem = (item: PantryItem, patch: PantryItemPatch) =>
         pantry &&
         upsert.mutate({ pantryId: pantry.id, patch: { id: item.id, name: item.name, ...patch } })
-
-    const toggleStock = (item: PantryItem) => {
-        const patch: PantryItemPatch = { isInStock: !item.isInStock }
-        // Mirror sous-swift markOutOfStock: a staple that runs out auto-joins
-        // the shopping list (non-staples are left for the user to add).
-        if (item.isInStock && item.isFavorite) patch.isInShoppingList = true
-        patchItem(item, patch)
-    }
 
     const openAdd = () =>
         setDraft({
@@ -198,7 +194,7 @@ export function PantryPage() {
                                                           ? 'running low — tap to mark out'
                                                           : 'in stock — tap to mark out'
                                                 }
-                                                onClick={() => toggleStock(it)}
+                                                onClick={() => patchItem(it, toggleStock(it))}
                                             >
                                                 <span className="dot">
                                                     {it.isInStock && <CheckIcon size={12} />}

@@ -3,9 +3,14 @@ import { BottomSheet } from './BottomSheet'
 import { PlusIcon, TrashIcon, XIcon } from './Icons'
 import { SaveButton } from './SaveButton'
 import { useDeleteSwapGroup, useUpsertSwapGroup } from '../hooks/useSwapGroups'
-import { sameName } from '../lib/ingredientMatch'
-import { normalizeIngredientName } from '../lib/recipeHelper'
-import type { PantryItem, SwapGroupPatch } from '../lib/types'
+import {
+    MAX_SWAP_ITEM,
+    MAX_SWAP_NAME,
+    swapGroupPatch,
+    swapSuggestions,
+    withSwapItem,
+} from '@shared/swapGroups'
+import type { PantryItem, SwapGroupPatch } from '@shared/types'
 
 /** A group to edit, or a new one (no id) with what's known so far. */
 export type SwapGroupDraft = SwapGroupPatch
@@ -27,33 +32,19 @@ export function SwapGroupSheet({
     const [typed, setTyped] = useState('')
     const [confirming, setConfirming] = useState(false)
 
-    const withItem = (list: string[], raw: string) => {
-        const item = normalizeIngredientName(raw)
-        return !item || list.some((i) => sameName(i, item)) ? list : [...list, item]
-    }
     const add = (raw: string) => {
-        setItems((list) => withItem(list, raw))
+        setItems((list) => withSwapItem(list, raw))
         setTyped('')
     }
     /** What a save would keep: anything still in the box counts too. */
-    const pending = withItem(items, typed)
+    const pending = withSwapItem(items, typed)
 
-    /** Pantry items with the typed words, so names match what's in the pantry. */
-    const suggestions = useMemo(() => {
-        const words = typed.toLowerCase().split(/\s+/).filter(Boolean)
-        if (words.length === 0) return []
-        return pantryItems
-            .filter((p) => words.every((w) => p.name.toLowerCase().includes(w)))
-            .filter((p) => !items.some((i) => sameName(i, p.name)))
-            .slice(0, 5)
-    }, [typed, pantryItems, items])
+    const suggestions = useMemo(
+        () => swapSuggestions(items, typed, pantryItems),
+        [items, typed, pantryItems],
+    )
 
-    const save = () =>
-        upsert.mutateAsync({
-            ...(initial.id != null ? { id: initial.id } : {}),
-            name: name.trim() || pending.slice(0, 2).join(' / ').slice(0, 60),
-            items: pending,
-        })
+    const save = () => upsert.mutateAsync(swapGroupPatch(initial.id, name, pending))
 
     return (
         <BottomSheet onClose={onClose} className="swap-sheet">
@@ -99,7 +90,7 @@ export function SwapGroupSheet({
                     className="field grow"
                     autoFocus={initial.id == null}
                     autoComplete="off"
-                    maxLength={100}
+                    maxLength={MAX_SWAP_ITEM}
                     value={typed}
                     onChange={(e) => setTyped(e.target.value)}
                     placeholder={items.length ? 'add another' : 'peanut oil'}
@@ -134,7 +125,7 @@ export function SwapGroupSheet({
             <input
                 id="swap-name"
                 className="field"
-                maxLength={60}
+                maxLength={MAX_SWAP_NAME}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="neutral oils"

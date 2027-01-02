@@ -4,14 +4,10 @@
 // localStorage, which the inline script in index.html reads before first paint so
 // the page doesn't flash the wrong theme.
 
-export type ThemePreference = 'system' | 'light' | 'dark'
+import { normalizeTheme, type ThemePreference } from '@shared/user'
 
 const STORAGE_KEY = 'sous-theme'
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
-
-export function normalizeTheme(value: string | null | undefined): ThemePreference {
-    return value === 'light' || value === 'dark' ? value : 'system'
-}
 
 export function cachedTheme(): ThemePreference {
     try {

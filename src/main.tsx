@@ -4,7 +4,7 @@ import { ClerkProvider } from '@clerk/clerk-react'
 import { MutationCache, QueryClient } from '@tanstack/react-query'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { BrowserRouter } from 'react-router-dom'
-import { ApiError } from './lib/api'
+import { ApiError, isClientError } from '@shared/api'
 import { CACHE_MAX_AGE_MS, persistOptions } from './lib/offline'
 import { applyTheme, cachedTheme, followSystemTheme } from './lib/theme'
 import { trackTopEdge } from './lib/statusBar'
@@ -31,9 +31,7 @@ const queryClient = new QueryClient({
             // 429 just deepens the rate-limit hole. Allow a couple of retries for
             // genuine transient failures (5xx / network).
             retry: (failureCount, error) => {
-                if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
-                    return false
-                }
+                if (isClientError(error)) return false
                 return failureCount < 2
             },
         },

@@ -27,9 +27,22 @@ import type {
     RecipeTag,
 } from './types'
 
+const RECIPE_PAGE = 100
+
 /** RecipeService.swift */
 export const recipeService = {
-    list: (api: ApiClient, hid: number) => api.get<Recipe[]>(`/household/${hid}/recipes`),
+    /** Every recipe. soupi sends them in pages, 50 long unless asked for up to 100. */
+    async list(api: ApiClient, hid: number): Promise<Recipe[]> {
+        const all: Recipe[] = []
+        for (let page = 1; ; page++) {
+            const got = await api.get<Recipe[]>(`/household/${hid}/recipes`, {
+                limit: String(RECIPE_PAGE),
+                page: String(page),
+            })
+            all.push(...got)
+            if (got.length < RECIPE_PAGE) return all
+        }
+    },
     get: (api: ApiClient, hid: number, id: number) =>
         api.get<Recipe>(`/household/${hid}/recipes/${id}`),
     upsert: (api: ApiClient, hid: number, patch: RecipePatch) =>

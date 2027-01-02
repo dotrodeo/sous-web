@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../lib/useApi'
-import { applyTheme, normalizeTheme, type ThemePreference } from '../lib/theme'
-import type { User } from '../lib/types'
+import { applyTheme } from '../lib/theme'
+import { normalizeTheme, saveTheme, type ThemePreference } from '@shared/user'
+import type { User } from '@shared/types'
 import { useUser } from './useUser'
 
 /** The signed-in user's theme preference, kept applied to the page. */
@@ -22,8 +23,7 @@ export function useSetThemePreference() {
     const api = useApi()
     const qc = useQueryClient()
     return useMutation({
-        mutationFn: (themePreference: ThemePreference) =>
-            api.post<User>('/user', { themePreference }),
+        mutationFn: (themePreference: ThemePreference) => saveTheme(api, themePreference),
         onMutate: async (themePreference) => {
             await qc.cancelQueries({ queryKey: ['user'] })
             const previous = qc.getQueryData<User>(['user'])

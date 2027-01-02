@@ -7,7 +7,7 @@ import eslintConfigPrettier from 'eslint-config-prettier'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-    globalIgnores(['dist']),
+    globalIgnores(['dist', 'native/{.expo,dist,ios,android}', 'native/metro.config.js']),
     {
         files: ['**/*.{ts,tsx}'],
         extends: [

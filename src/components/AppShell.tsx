@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { DemoSidebarNote } from './Demo'
 import { Logo, RecipesIcon, PlanIcon, PantryIcon, ListIcon, SettingsIcon } from './Icons'
 import { useUser, useActiveHousehold } from '../hooks/useUser'
-import { initials } from '../lib/initials'
+import { initials } from '@shared/initials'
 
 const NAV = [
     { to: '/recipes', label: 'recipes', Icon: RecipesIcon },
@@ -33,7 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <aside className="sidebar">
                 <div className="sidebar-brand">
                     <Logo size={30} />
-                    sous
+                    soupson
                 </div>
                 {NAV.map(({ to, label, Icon }) => (
                     <NavLink
@@ -53,7 +53,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     onClick={scrollTopIfCurrent('/settings')}
                     className="sidebar-user"
                 >
-                    <div className="avatar" style={{ width: 40, height: 40, fontSize: 16 }}>
+                    <div
+                        className="avatar"
+                        style={{ width: 40, height: 40, fontSize: 'var(--text-body)' }}
+                    >
                         {initials(user?.name, user?.email)}
                     </div>
                     <div className="meta">

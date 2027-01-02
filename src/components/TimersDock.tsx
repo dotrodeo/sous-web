@@ -2,17 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { PauseIcon, XIcon } from './Icons'
 import { useNow, useTimers } from '../hooks/useTimers'
 import { useAlertsState } from '../hooks/useTimerAlerts'
-import {
-    addMinute,
-    formatRemaining,
-    isPaused,
-    pauseTimer,
-    remainingMs,
-    resumeTimer,
-    stopTimer,
-} from '../lib/timers'
+import { addMinute, pauseTimer, resumeTimer, stopTimer } from '../lib/timers'
+import { ENDING_MS, formatRemaining, isPaused, remainingMs } from '@shared/timers'
 
-const ENDING_MS = 60_000
 const HINT_KEY = 'sous-alerts-hint-dismissed'
 
 function hintDismissed() {
@@ -47,7 +39,7 @@ export function TimersDock() {
 
     if (timers.length === 0) return null
 
-    // iPhone/iPad in a browser tab: timers can't alert once Sous is closed. Say so
+    // iPhone/iPad in a browser tab: timers can't alert once Soupson is closed. Say so
     // once, while a timer is running.
     const showHint = alerts === 'needs-home-screen' && !hideHint && timers.some((t) => !t.done)
     const dismissHint = () => {
@@ -131,7 +123,7 @@ export function TimersDock() {
             {showHint && (
                 <div className="timer-hint" role="note">
                     <span>
-                        keep sous open for the alarm, or add it to your home screen to get alerts
+                        keep soupson open for the alarm, or add it to your home screen to get alerts
                         when it’s closed.
                     </span>
                     <button

@@ -8,22 +8,8 @@
 // Clerk token on every (re)connect via a custom fetch.
 
 import { fetchEventSource } from '@microsoft/fetch-event-source'
-import type { GetToken } from './api'
-
-/** Matches SSEMessageType in SSEService.swift. */
-export type SSEMessageType =
-    | 'recipe_update'
-    | 'recipe_delete'
-    | 'pantry_update'
-    | 'category_update'
-    | 'user_update'
-
-/** Matches SSEEvent in SSEService.swift. */
-export interface SSEEvent {
-    type: SSEMessageType | null
-    from: string | null
-    message: string | null
-}
+import type { GetToken } from '@shared/api'
+import type { SSEEvent } from '@shared/householdEvents'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL
 

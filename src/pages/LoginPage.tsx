@@ -148,7 +148,7 @@ export function LoginPage() {
                 </div>
                 <div className="login-wordmark">
                     <Logo size={40} />
-                    sous
+                    soupson
                 </div>
                 <h1 className="login-headline">
                     cook what
@@ -162,7 +162,9 @@ export function LoginPage() {
                 <div className="login-cards" aria-hidden="true">
                     <div className="login-card" style={{ transform: 'rotate(-2deg)' }}>
                         <span className="status-dot" style={{ background: 'var(--stocked)' }} />
-                        <span style={{ flex: 1, fontWeight: 600 }}>quick flatbread</span>
+                        <span style={{ flex: 1, fontWeight: 'var(--weight-semibold)' }}>
+                            quick flatbread
+                        </span>
                         <span className="badge">4 / 4</span>
                     </div>
                     <div
@@ -170,7 +172,9 @@ export function LoginPage() {
                         style={{ transform: 'rotate(1.5deg)', marginLeft: 24 }}
                     >
                         <span className="status-dot" style={{ background: 'var(--partial)' }} />
-                        <span style={{ flex: 1, fontWeight: 600 }}>sage apple pasta</span>
+                        <span style={{ flex: 1, fontWeight: 'var(--weight-semibold)' }}>
+                            sage apple pasta
+                        </span>
                         <span className="badge">9 / 10</span>
                     </div>
                     <div className="login-card" style={{ transform: 'rotate(-1deg)' }}>
@@ -183,12 +187,12 @@ export function LoginPage() {
                                 justifyContent: 'center',
                             }}
                         >
-                            <CheckIcon size={13} style={{ color: '#fff' }} />
+                            <CheckIcon size={13} style={{ color: 'var(--on-accent)' }} />
                         </span>
                         <span
                             style={{
                                 flex: 1,
-                                fontWeight: 600,
+                                fontWeight: 'var(--weight-semibold)',
                                 color: 'var(--ink-60)',
                                 textDecoration: 'line-through',
                             }}

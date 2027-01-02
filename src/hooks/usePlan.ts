@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../lib/useApi'
-import { planService } from '../lib/services'
+import { planService } from '@shared/services'
 import { useActiveHousehold } from './useUser'
 
 /** GET /household/{id}/plan — PlanService.getPlan(). */

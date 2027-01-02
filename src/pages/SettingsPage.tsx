@@ -18,8 +18,8 @@ import { BottomSheet } from '../components/BottomSheet'
 import { TimerAlertsRow } from '../components/TimerAlertsRow'
 import { useUser, useActiveHousehold } from '../hooks/useUser'
 import { useSetThemePreference, useThemePreference } from '../hooks/useTheme'
-import type { ThemePreference } from '../lib/theme'
-import { initials } from '../lib/initials'
+import { THEME_PREFERENCES } from '@shared/user'
+import { initials } from '@shared/initials'
 import { disableAlerts } from '../lib/push'
 import { clearOfflineCache } from '../lib/offline'
 import { useQueryClient } from '@tanstack/react-query'
@@ -29,8 +29,6 @@ import { clearTimers } from '../lib/timers'
 const JoinScanner = lazy(() =>
     import('../components/JoinScanner').then((m) => ({ default: m.JoinScanner })),
 )
-
-const THEME_OPTIONS: ThemePreference[] = ['system', 'light', 'dark']
 
 export function SettingsPage() {
     const navigate = useNavigate()
@@ -88,7 +86,7 @@ export function SettingsPage() {
                         </span>
                         <span className="label">appearance</span>
                         <div className="seg theme-seg" role="radiogroup" aria-label="appearance">
-                            {THEME_OPTIONS.map((option) => (
+                            {THEME_PREFERENCES.map((option) => (
                                 <button
                                     key={option}
                                     type="button"
@@ -200,7 +198,7 @@ export function SettingsPage() {
                     {isDemo ? 'leave demo' : 'log out'}
                 </button>
 
-                <div className="version-line">sous · {__APP_VERSION__}</div>
+                <div className="version-line">soupson · {__APP_VERSION__}</div>
             </div>
 
             {shareOpen && household && (

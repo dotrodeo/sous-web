@@ -19,19 +19,15 @@ import {
 import { useCompleteRecipe, useDeleteRecipe, useRecipe } from '../hooks/useRecipes'
 import { usePantry, useUpsertPantryItem } from '../hooks/usePantry'
 import {
-    ingredientKey,
-    itemToUse,
     matchIngredientsToPantry,
     mentionsOptional,
-    normalizeIngredientName,
     swapGroupsFor,
     swapsOff,
     type PantryMatchedIngredient,
-} from '../lib/recipeHelper'
+} from '@shared/recipeHelper'
 import { IngredientMatchSheet } from '../components/IngredientMatchSheet'
 import { SwapGroupSheet, type SwapGroupDraft } from '../components/SwapGroupSheet'
-import { datedNote } from '../lib/notes'
-import { sourceLink } from '../lib/recipeSource'
+import { sourceLink } from '@shared/recipeSource'
 import { useIngredientLinks } from '../hooks/useIngredientLinks'
 import { useSwapGroups } from '../hooks/useSwapGroups'
 import {
@@ -40,24 +36,22 @@ import {
     splitTimeMentions,
     type HighlightedSegment,
     type HighlightIngredient,
-} from '../lib/instructionHighlighter'
-import { DEFAULT_STEP, SCALE_STEPS, scaleIngredient, scaleServings } from '../lib/scale'
-import { formatDuration, startTimer } from '../lib/timers'
+} from '@shared/instructionHighlighter'
+import { DEFAULT_STEP, SCALE_STEPS, scaleIngredient, scaleServings } from '@shared/scale'
+import { formatDuration } from '@shared/timers'
+import {
+    INGREDIENT_STATUS_LABEL,
+    ingredientStatus,
+    matchNote,
+    recipeCompletion,
+    shopChange,
+    toggleUsage,
+    usableUp,
+    type Usage,
+} from '@shared/cooking'
+import { startTimer } from '../lib/timers'
 import { useWakeLock } from '../hooks/useWakeLock'
-import type { PantryItem, Rating, RecipeCompletion } from '../lib/types'
-
-type IngStatus = 'stock' | 'low' | 'list' | 'add' | 'untracked' | 'unparsed'
-
-function statusOf(m: PantryMatchedIngredient): IngStatus {
-    if (m.untracked) return 'untracked'
-    if (m.unparsed) return 'unparsed'
-    if (m.swap && !m.swap.pantryItem) return 'untracked'
-    const item = itemToUse(m)
-    if (item?.isInStock && !item.isLow) return 'stock'
-    if (item?.isInShoppingList) return 'list'
-    if (item?.isInStock && item.isLow) return 'low'
-    return 'add'
-}
+import type { PantryItem } from '@shared/types'
 
 /** The ingredient popover in cook mode, anchored to the word that opened it. */
 interface IngredientPopover {
@@ -67,25 +61,6 @@ interface IngredientPopover {
     anchor: DOMRect
     /** Opened by a tap or click, so it stays open until dismissed (not just on hover). */
     pinned: boolean
-}
-
-const STATUS_LABEL: Record<IngStatus, string> = {
-    stock: 'in stock',
-    low: 'running low — add to shopping list',
-    list: 'on shopping list',
-    add: 'add to shopping list',
-    untracked: 'always have (not tracked)',
-    unparsed: 'not matched to the pantry — pick an item',
-}
-
-/** What a row says about its match when it isn't obvious from its own name. */
-function matchNote(m: PantryMatchedIngredient): string | null {
-    if (m.untracked) return 'always have'
-    if (m.swap) return `using ${m.swap.name}`
-    if (!m.pantryItem) return null
-    return normalizeIngredientName(m.pantryItem.name) === ingredientKey(m.ingredient)
-        ? null
-        : `pantry: ${m.pantryItem.name}`
 }
 
 export function RecipeDetailPage() {
@@ -115,14 +90,7 @@ export function RecipeDetailPage() {
     /** Cook mode: the recipe's notes are shown over the step. */
     const [cookNotesOpen, setCookNotesOpen] = useState(false)
     /** "I made this": pantry items now running low or used up, by pantry item id. */
-    const [usage, setUsage] = useState<Record<number, 'low' | 'out'>>({})
-    const toggleUsage = (pid: number, value: 'low' | 'out') =>
-        setUsage((u) => {
-            const next = { ...u }
-            if (next[pid] === value) delete next[pid]
-            else next[pid] = value
-            return next
-        })
+    const [usage, setUsage] = useState<Usage>({})
     const [toast, setToast] = useState<string | null>(null)
     // Scale index into SCALE_STEPS. Not persisted: every visit opens at 1×.
     const [scaleIndex, setScaleIndex] = useState(DEFAULT_STEP)
@@ -165,14 +133,7 @@ export function RecipeDetailPage() {
         [recipe, scaledLines],
     )
     /** Only pantry-backed ingredients can be "used up" → moved to the list. */
-    const finishable = useMemo(
-        () =>
-            matched.flatMap((m) => {
-                const item = itemToUse(m)
-                return item ? [{ m, item }] : []
-            }),
-        [matched],
-    )
+    const finishable = useMemo(() => usableUp(matched), [matched])
 
     const total = instructions.length
     const cookSegments = useMemo(
@@ -263,53 +224,30 @@ export function RecipeDetailPage() {
     }
 
     const toggleShop = (m: PantryMatchedIngredient) => {
-        const status = statusOf(m)
         // An unparsed line has nothing to shop for: offer to match it instead (#46).
-        if (status === 'unparsed') {
+        if (ingredientStatus(m) === 'unparsed') {
             setMatching(m)
             return
         }
-        if (status === 'stock' || status === 'untracked' || !pantry) return
-        const item = itemToUse(m)
-        if (item) {
-            // A low item goes on the list but stays in stock (there's still some).
-            const toList = status === 'add' || status === 'low'
-            upsertItem.mutate({
-                pantryId: pantry.id,
-                patch: {
-                    id: item.id,
-                    name: item.name,
-                    isInShoppingList: toList,
-                    ...(status === 'add' ? { isInStock: false } : {}),
-                },
-            })
-        } else {
-            upsertItem.mutate({
-                pantryId: pantry.id,
-                patch: { name: m.ingredient.item ?? m.ingredient.sentence, isInShoppingList: true },
-            })
-        }
+        const change = shopChange(m)
+        if (!change || !pantry) return
+        upsertItem.mutate({
+            pantryId: pantry.id,
+            patch: { ...change.patch, id: change.item?.id },
+        })
     }
 
     const confirmDelete = () =>
         deleteRecipe.mutate(recipe.id, { onSuccess: () => navigate('/recipes') })
 
     const logMade = () => {
-        const finished = finishable
-            .filter(({ item }) => usage[item.id] === 'out')
-            .map(({ item }) => item.id)
-        const low = finishable
-            .filter(({ item }) => usage[item.id] === 'low')
-            .map(({ item }) => item.id)
-        const rating: Rating | undefined =
-            verdict === 'up' ? 1 : verdict === 'down' ? -1 : undefined
-        const completion: RecipeCompletion = {
-            recipeId: recipe.id,
-            ...(rating !== undefined ? { rating } : {}),
-            finishedPantryItems: finished,
-            ...(low.length ? { lowPantryItems: low } : {}),
-            ...(madeNote.trim() ? { note: datedNote(madeNote) } : {}),
-        }
+        const completion = recipeCompletion(recipe.id, {
+            rating: verdict === 'up' ? 1 : verdict === 'down' ? -1 : undefined,
+            usage,
+            note: madeNote,
+        })
+        const finished = completion.finishedPantryItems
+        const low = completion.lowPantryItems ?? []
         completeRecipe.mutate({ recipeId: recipe.id, completion })
         const emoji = verdict === 'up' ? '👍 · ' : verdict === 'down' ? '👎 · ' : ''
         setToast(
@@ -510,7 +448,7 @@ export function RecipeDetailPage() {
                                 </div>
                             )}
                             {matched.map((m) => {
-                                const status = statusOf(m)
+                                const status = ingredientStatus(m)
                                 const note = matchNote(m)
                                 return (
                                     <div className="ingredient-row" key={m.ingredient.id}>
@@ -534,8 +472,8 @@ export function RecipeDetailPage() {
                                         <button
                                             type="button"
                                             className={`ing-status ${status}`}
-                                            aria-label={STATUS_LABEL[status]}
-                                            title={STATUS_LABEL[status]}
+                                            aria-label={INGREDIENT_STATUS_LABEL[status]}
+                                            title={INGREDIENT_STATUS_LABEL[status]}
                                             onClick={() => toggleShop(m)}
                                         >
                                             {status === 'stock' && <CheckIcon size={18} />}
@@ -905,7 +843,11 @@ export function RecipeDetailPage() {
                                                             type="button"
                                                             className={`usage-pill low${state === 'low' ? ' on' : ''}`}
                                                             aria-pressed={state === 'low'}
-                                                            onClick={() => toggleUsage(pid, 'low')}
+                                                            onClick={() =>
+                                                                setUsage((u) =>
+                                                                    toggleUsage(u, pid, 'low'),
+                                                                )
+                                                            }
                                                         >
                                                             low
                                                         </button>
@@ -913,7 +855,11 @@ export function RecipeDetailPage() {
                                                             type="button"
                                                             className={`usage-pill out${state === 'out' ? ' on' : ''}`}
                                                             aria-pressed={state === 'out'}
-                                                            onClick={() => toggleUsage(pid, 'out')}
+                                                            onClick={() =>
+                                                                setUsage((u) =>
+                                                                    toggleUsage(u, pid, 'out'),
+                                                                )
+                                                            }
                                                         >
                                                             used up
                                                         </button>

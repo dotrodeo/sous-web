@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApi } from '../lib/useApi'
-import { ingredientLinkService } from '../lib/services'
+import { ingredientLinkService } from '@shared/services'
 import { useActiveHousehold } from './useUser'
 
 /** GET /household/{id}/ingredient-links — the household's ingredient match fixes. */
