@@ -56,7 +56,8 @@ Formatting and lint run from the repository root.
 - `src/outside/`: what shows outside the app, with `expo-widgets`: the timer on the Lock Screen
   and in the Dynamic Island, and the shopping list widget. Each layout is a function marked
   `'widget'` that iOS runs on its own, so it can use nothing but its props and `@expo/ui`
-  (`.ios.tsx`; the `.ts` beside it is for Android and the web). `src/lib/lockScreenTimers.ts`
+  (`.ios.tsx`; the `.tsx` beside it is for Android and the web, and must not be a `.ts`, which
+  Metro would pick first). `src/lib/lockScreenTimers.ts`
   keeps the Lock Screen in step with the timers, `src/lib/listWidget.ts` says what the widget
   shows and `src/lib/outsideApp.ts` updates it. The widget shows what the app last saw.
 - `app-intents/`: "add milk to Soupson", in Swift, compiled into the app by
